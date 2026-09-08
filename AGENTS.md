@@ -11,7 +11,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 3. Push your branch to `main`: `git push origin CURRENT_BRANCH:main --force`
 4. This triggers Vercel auto-deploy from the `main` branch (production)
 5. Check status: `npx vercel ls --prod`
-6. Production URL: https://nirobnzpoc.vercel.app/
+6. Production URL: https://demolition-leads.vercel.app/
 
 **Note:** Vercel Git integration is connected to `main`. The repo must remain public for the Git integration to work. If deployment shows `UNKNOWN` status, the repo was made private — make it public in GitHub settings.
 
