@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { LeadDTO, NoteDTO } from "@/lib/types";
+import type { LeadDTO, NoteDTO, RelatedLeadDTO } from "@/lib/types";
 import {
   LEAD_STATUSES,
   STATUS_LABELS,
@@ -18,6 +18,42 @@ import {
 } from "./icons";
 import { EXTRA_FIELDS, formatExtra } from "@/lib/sourceFields";
 import { madlanSearchUrl } from "@/lib/externalLinks";
+import { ChangeBadges, EventList } from "./changes";
+
+function GroupMember({
+  lead,
+  since,
+  onSelect,
+  primary = false,
+}: {
+  lead: RelatedLeadDTO;
+  since: Date | null;
+  onSelect: (id: string) => void;
+  primary?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(lead.id)}
+      className="flex w-full cursor-pointer flex-col gap-1 rounded-md border border-white/10 bg-white/[0.02] p-2.5 text-right transition-colors hover:bg-white/[0.06]"
+    >
+      <span className="flex flex-wrap items-center gap-1.5">
+        <SourceBadge source={lead.source} />
+        {primary && (
+          <span className="text-[10px] font-semibold text-white/50">ליד ראשי</span>
+        )}
+        <ChangeBadges lead={lead} since={since} />
+      </span>
+      <span className="line-clamp-2 text-xs font-medium text-white/90">
+        {lead.title}
+      </span>
+      <span className="text-[11px] text-white/50">
+        {STAGE_LABELS[lead.stage]}
+        {lead.sourceStatus ? ` · ${lead.sourceStatus}` : ""}
+      </span>
+    </button>
+  );
+}
 
 const extLinkClass =
   "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-white/10 bg-white/5 py-2 text-sm font-medium text-[var(--dashboard-accent)] transition-colors hover:bg-white/10";
@@ -122,10 +158,14 @@ export function LeadDrawer({
   leadId,
   onClose,
   onChanged,
+  onSelect,
+  since,
 }: {
   leadId: string;
   onClose: () => void;
   onChanged: () => void;
+  onSelect: (id: string) => void;
+  since: Date | null;
 }) {
   const [lead, setLead] = useState<LeadDTO | null>(null);
   const [notes, setNotes] = useState<NoteDTO[]>([]);
@@ -237,9 +277,10 @@ export function LeadDrawer({
         <>
           <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-dashboard-card/80 backdrop-blur-sm p-4">
             <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <SourceBadge source={lead.source} />
                 <ScoreBadge score={lead.score} />
+                <ChangeBadges lead={lead} since={since} />
               </div>
               <h2 className="text-base font-bold leading-snug text-white">
                 {lead.title}
@@ -255,6 +296,13 @@ export function LeadDrawer({
           </header>
 
           <div className="flex flex-col gap-4 p-4">
+            {lead.missingSince && (
+              <p className="rounded-lg border border-slate-500/30 bg-slate-500/10 p-3 text-xs text-slate-300">
+                הליד לא מופיע במקור המידע מאז {fmt(lead.missingSince)} — ייתכן
+                שהתכנית/הבקשה בוטלה, נסגרה או שהמקור הסיר אותה.
+              </p>
+            )}
+
             {/* CRM actions */}
             <div className="grid grid-cols-1 gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-3">
               <label className="flex flex-col gap-1 text-xs font-medium text-white/50">
@@ -297,6 +345,7 @@ export function LeadDrawer({
             {/* Lead details */}
             <div>
               <Row label="שלב" value={STAGE_LABELS[lead.stage]} />
+              <Row label="סטטוס במקור" value={lead.sourceStatus} />
               <Row label="מקור" value={SOURCE_LABELS[lead.source]} />
               <Row label="עיר" value={lead.city} />
               <Row label="כתובת" value={lead.address} />
@@ -319,12 +368,40 @@ export function LeadDrawer({
                 }
               />
               <Row label="נצפה לראשונה" value={fmt(lead.firstSeenAt)} />
-              <Row label="עודכן לאחרונה" value={fmt(lead.lastSeenAt)} />
+              <Row
+                label="שינוי אחרון"
+                value={lead.lastChangedAt ? fmt(lead.lastChangedAt) : null}
+              />
               <Row
                 label="נצפה"
                 value={lead.lastViewedAt ? fmt(lead.lastViewedAt) : null}
               />
             </div>
+
+            {/* Same property, other sources */}
+            {(lead.dupeOf || (lead.dupes && lead.dupes.length > 0)) && (
+              <div className="flex flex-col gap-2 rounded-lg border border-white/10 bg-white/[0.02] p-3">
+                <h3 className="text-sm font-semibold text-white">
+                  אותו נכס במקורות נוספים
+                </h3>
+                {lead.dupeOf && (
+                  <GroupMember
+                    lead={lead.dupeOf}
+                    since={since}
+                    onSelect={onSelect}
+                    primary
+                  />
+                )}
+                {(lead.dupes ?? []).map((d) => (
+                  <GroupMember
+                    key={d.id}
+                    lead={d}
+                    since={since}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </div>
+            )}
 
             <ExtraDetails lead={lead} />
 
@@ -442,6 +519,14 @@ export function LeadDrawer({
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* History */}
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-white">
+                היסטוריית שינויים
+              </h3>
+              <EventList events={lead.events} />
             </div>
 
             {/* Notes */}

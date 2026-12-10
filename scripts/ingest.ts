@@ -15,13 +15,15 @@ async function main() {
   const results = await runConnectors(connectors as never);
   for (const r of results) {
     console.log(
-      `  ${r.source}: total=${r.total} created=${r.created} updated=${r.updated} errors=${r.errors} — ${r.message ?? ""}`
+      `  ${r.source}: errors=${r.errors} events=${r.events} — ${r.message ?? ""}`
     );
   }
 
-  console.log("▶ dedup חוצה-מקורות...");
+  console.log("▶ קיבוץ נכסים חוצה-מקורות...");
   const dedup = await runCrossSourceDedup();
-  console.log(`  קבוצות כפילות: ${dedup.groups}, סומנו: ${dedup.marked}`);
+  console.log(
+    `  קבוצות: ${dedup.groups}, לידים מקובצים: ${dedup.grouped}, שיוכים שהשתנו: ${dedup.changed}`
+  );
 
   console.log(`✓ הסתיים ב-${((Date.now() - t0) / 1000).toFixed(1)}s`);
   process.exit(0);

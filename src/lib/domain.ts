@@ -97,6 +97,8 @@ export const NormalizedLeadSchema = z.object({
   lng: z.number().optional().nullable(),
   stage: z.enum(STAGES),
   units: z.number().int().optional().nullable(),
+  /** הסטטוס כפי שמופיע במקור — שינוי בו נרשם כאירוע "השתנה" */
+  sourceStatus: z.string().optional().nullable(),
   rawData: z.unknown(),
 });
 

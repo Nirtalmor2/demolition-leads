@@ -59,6 +59,8 @@ export const demolitionPermitConnector: Connector = {
       returnGeometry: true,
       outSR: 2039,
       pageSize: 1000,
+      // בקשה אחת יכולה להופיע בכמה רשומות (בניין לכל רשומה) — מיון קבוע כדי שהאיחוד יהיה עקבי
+      orderByFields: "request_num,building_num",
     });
     return features.map(featureToRaw);
   },
@@ -95,6 +97,11 @@ export const demolitionPermitConnector: Connector = {
       lng: ll?.lng ?? null,
       stage: "DEMOLITION_PERMIT",
       units: toInt(raw.yechidot_diyur),
+      // מעבר "בתהליך היתר" → היתר, או קבלת מספר היתר = שינוי חם
+      sourceStatus:
+        [stageText || null, toInt(raw.permission_num) ? `היתר ${raw.permission_num}` : null]
+          .filter(Boolean)
+          .join(" · ") || null,
       rawData: raw,
     };
   },

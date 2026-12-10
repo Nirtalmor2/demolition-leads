@@ -8,6 +8,7 @@ import { KanbanBoard } from "./KanbanBoard";
 import { LeadDrawer } from "./LeadDrawer";
 import { Spinner } from "./ui";
 import { RefreshIcon } from "./icons";
+import { useVisitSince, fmtDateTime } from "./changes";
 import {
   Building2,
   AlertTriangle,
@@ -15,6 +16,8 @@ import {
   Clock,
   Table,
   ClipboardList,
+  Sparkles,
+  DatabaseZap,
 } from "lucide-react";
 
 import type { ComponentType } from "react";
@@ -28,8 +31,15 @@ const VIEWS: { id: View; label: string; Icon: ViewIcon }[] = [
   { id: "kanban", label: "לוח ביצוע", Icon: ClipboardList as ViewIcon },
 ];
 
-function buildQuery(f: Filters, take: number, skip: number): string {
+function buildQuery(
+  f: Filters,
+  take: number,
+  skip: number,
+  since: Date | null
+): string {
   const sp = new URLSearchParams();
+  if (since) sp.set("since", since.toISOString());
+  if (f.changed) sp.set("changed", "1");
   if (f.source) sp.set("source", f.source);
   if (f.city) sp.set("city", f.city);
   if (f.status) sp.set("status", f.status);
@@ -54,6 +64,9 @@ export function CrmApp() {
   const [pageSize, setPageSize] = useState(25);
   const [total, setTotal] = useState(0);
   const [totalUrgent, setTotalUrgent] = useState(0);
+  const [totalChanged, setTotalChanged] = useState(0);
+  const [lastIngestAt, setLastIngestAt] = useState<string | null>(null);
+  const since = useVisitSince();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -61,20 +74,26 @@ export function CrmApp() {
     return () => clearInterval(t);
   }, []);
 
-  const fetchLeads = useCallback(async (f: Filters, pg: number, sz: number) => {
-    setLoading(true);
-    const res = await fetch(
-      `/api/leads?${buildQuery(f, sz, pg * sz)}`,
-      { cache: "no-store" }
-    );
-    const data = await res.json();
-    setLeads(data.leads ?? []);
-    setTotal(data.total ?? 0);
-    setTotalUrgent(data.totalUrgent ?? 0);
-    setLoading(false);
-  }, []);
+  const fetchLeads = useCallback(
+    async (f: Filters, pg: number, sz: number) => {
+      setLoading(true);
+      const res = await fetch(
+        `/api/leads?${buildQuery(f, sz, pg * sz, since)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json();
+      setLeads(data.leads ?? []);
+      setTotal(data.total ?? 0);
+      setTotalUrgent(data.totalUrgent ?? 0);
+      setTotalChanged(data.totalChanged ?? 0);
+      setLastIngestAt(data.lastIngestAt ?? null);
+      setLoading(false);
+    },
+    [since]
+  );
 
   useEffect(() => {
+    if (!since) return; // ממתינים לחישוב "מאז הביקור הקודם" (צד לקוח)
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(
       () => fetchLeads(filters, page, pageSize),
@@ -83,7 +102,7 @@ export function CrmApp() {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [filters, page, pageSize, fetchLeads]);
+  }, [filters, page, pageSize, fetchLeads, since]);
 
   const stats = useMemo(() => ({
     total,
@@ -236,6 +255,16 @@ export function CrmApp() {
                   </div>
                 </div>
 
+                {/* Last ingest badge */}
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/[0.12] px-3 py-1 text-xs text-white/70 backdrop-blur-sm"
+                  title="מועד המשיכה האחרונה מהמקורות"
+                >
+                  <DatabaseZap className="w-3 h-3" />
+                  עדכון מהמקורות:{" "}
+                  {lastIngestAt ? fmtDateTime(lastIngestAt) : "—"}
+                </span>
+
                 {/* Glass clock badge */}
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/[0.12] px-3 py-1 text-xs text-white/70 font-mono backdrop-blur-sm">
                   <Clock className="w-3 h-3" />
@@ -256,7 +285,7 @@ export function CrmApp() {
           </header>
 
           {/* Stats cards row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 animate-fade-in">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 animate-fade-in">
             <StatsCard
               icon={<Building2 className="w-5 h-5" />}
               title="סה״כ לידים"
@@ -269,6 +298,31 @@ export function CrmApp() {
               value={stats.urgent}
               color="red"
             />
+            <button
+              type="button"
+              onClick={() =>
+                handleFilterChange({ ...filters, changed: !filters.changed })
+              }
+              className="cursor-pointer text-right"
+              aria-pressed={filters.changed}
+              title={
+                since
+                  ? `חדשים או שהשתנו מאז ${fmtDateTime(since.toISOString())}`
+                  : undefined
+              }
+            >
+              <StatsCard
+                icon={<Sparkles className="w-5 h-5" />}
+                title={
+                  filters.changed
+                    ? "חדשים / השתנו · מוצגים (לחץ לביטול)"
+                    : "חדשים / השתנו מאז הביקור הקודם"
+                }
+                value={totalChanged}
+                color="green"
+                active={filters.changed}
+              />
+            </button>
           </div>
 
           {/* View toggle */}
@@ -301,6 +355,8 @@ export function CrmApp() {
                 leadId={selectedId}
                 onClose={() => setSelectedId(null)}
                 onChanged={() => fetchLeads(filters, page, pageSize)}
+                onSelect={setSelectedId}
+                since={since}
               />
             )}
 
@@ -322,12 +378,14 @@ export function CrmApp() {
                     setPageSize(sz);
                     setPage(0);
                   }}
+                  since={since}
                 />
               ) : (
                 <KanbanBoard
                   leads={leads}
                   onSelect={setSelectedId}
                   onStatusChange={onStatusChange}
+                  since={since}
                 />
               )}
             </div>
@@ -343,11 +401,13 @@ function StatsCard({
   title,
   value,
   color,
+  active = false,
 }: {
   icon: React.ReactNode;
   title: string;
   value: number;
   color: "blue" | "red" | "green" | "purple" | "orange" | "yellow";
+  active?: boolean;
 }) {
   const colorMap = {
     blue: "from-blue-500/20 to-blue-600/20 border-blue-500/30 text-blue-400",
@@ -364,7 +424,9 @@ function StatsCard({
 
   return (
     <div
-      className={`rounded-xl border bg-gradient-to-br p-4 card-hover ${colorMap[color]}`}
+      className={`rounded-xl border bg-gradient-to-br p-4 card-hover ${colorMap[color]} ${
+        active ? "ring-2 ring-green-400/60" : ""
+      }`}
     >
       <div className="flex items-center justify-between">
         <div>

@@ -61,6 +61,7 @@ export const iplanConnector: Connector = {
           outSR: 2039,
           pageSize: 1000,
           maxPages: 60,
+          orderByFields: "pl_number",
         });
         for (const f of features) {
           const raw = featureToRaw(f);
@@ -96,6 +97,11 @@ export const iplanConnector: Connector = {
       lng: ll?.lng ?? null,
       stage,
       units: toInt(raw.pq_authorised_quantity_120),
+      // station_desc מפורט יותר מ-internet_short_status (למשל "הפקדה להתנגדויות/השגות")
+      sourceStatus:
+        (raw.station_desc as string) ||
+        (raw.internet_short_status as string) ||
+        null,
       rawData: raw,
     };
   },

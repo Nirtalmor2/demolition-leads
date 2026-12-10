@@ -16,5 +16,10 @@ export async function POST(
   const note = await prisma.note.create({
     data: { leadId: id, body: body.body.trim(), author: body.author || null },
   });
+  // ליד שעובדים עליו לא נשאר מקובץ תחת ליד אחר — הופך לשורה גלויה מיד.
+  await prisma.lead.updateMany({
+    where: { id, dupeOfId: { not: null } },
+    data: { dupeOfId: null },
+  });
   return NextResponse.json({ note });
 }

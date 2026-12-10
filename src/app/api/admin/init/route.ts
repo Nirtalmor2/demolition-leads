@@ -56,6 +56,27 @@ const STATEMENTS = [
   `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "developerUrl" TEXT`,
   `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "developerSource" TEXT`,
   `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "lastViewedAt" TIMESTAMP(3)`,
+  // זיהוי שינויים + היסטוריה + קיבוץ נכסים (prisma/migrations/1_changes_and_grouping).
+  `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "sourceStatus" TEXT`,
+  `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "contentHash" TEXT`,
+  `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "lastChangedAt" TIMESTAMP(3)`,
+  `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "missingSince" TIMESTAMP(3)`,
+  `CREATE TABLE IF NOT EXISTS "LeadEvent" (
+    "id" TEXT NOT NULL,
+    "leadId" TEXT NOT NULL,
+    "type" TEXT NOT NULL,
+    "fromValue" TEXT,
+    "toValue" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "LeadEvent_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "Lead_dupeOfId_idx" ON "Lead"("dupeOfId")`,
+  `CREATE INDEX IF NOT EXISTS "Lead_lastChangedAt_idx" ON "Lead"("lastChangedAt")`,
+  `CREATE INDEX IF NOT EXISTS "Lead_firstSeenAt_idx" ON "Lead"("firstSeenAt")`,
+  `CREATE INDEX IF NOT EXISTS "LeadEvent_leadId_createdAt_idx" ON "LeadEvent"("leadId", "createdAt")`,
+  `CREATE INDEX IF NOT EXISTS "LeadEvent_createdAt_idx" ON "LeadEvent"("createdAt")`,
+  `UPDATE "Lead" SET "dupeOfId" = NULL WHERE "dupeOfId" IS NOT NULL AND "dupeOfId" NOT IN (SELECT "id" FROM "Lead")`,
+  `UPDATE "Lead" SET "lastChangedAt" = "firstSeenAt" WHERE "lastChangedAt" IS NULL`,
   `CREATE INDEX IF NOT EXISTS "Lead_city_idx" ON "Lead"("city")`,
   `CREATE INDEX IF NOT EXISTS "Lead_status_idx" ON "Lead"("status")`,
   `CREATE INDEX IF NOT EXISTS "Lead_source_idx" ON "Lead"("source")`,
@@ -65,10 +86,20 @@ const STATEMENTS = [
 ];
 
 // ה-FK בנפרד — Postgres לא תומך ב-IF NOT EXISTS ל-ADD CONSTRAINT, לכן עוטפים ב-DO.
-const FK_STATEMENT = `DO $$ BEGIN
+const FK_STATEMENTS = [
+  `DO $$ BEGIN
   ALTER TABLE "Note" ADD CONSTRAINT "Note_leadId_fkey"
     FOREIGN KEY ("leadId") REFERENCES "Lead"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;`;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN
+  ALTER TABLE "Lead" ADD CONSTRAINT "Lead_dupeOfId_fkey"
+    FOREIGN KEY ("dupeOfId") REFERENCES "Lead"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN
+  ALTER TABLE "LeadEvent" ADD CONSTRAINT "LeadEvent_leadId_fkey"
+    FOREIGN KEY ("leadId") REFERENCES "Lead"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+];
 
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token");
@@ -83,8 +114,8 @@ export async function GET(req: NextRequest) {
       await prisma.$executeRawUnsafe(sql);
       done.push(sql.slice(0, 48).replace(/\s+/g, " "));
     }
-    await prisma.$executeRawUnsafe(FK_STATEMENT);
-    done.push("FK Note_leadId_fkey");
+    for (const fk of FK_STATEMENTS) await prisma.$executeRawUnsafe(fk);
+    done.push("FKs");
 
     const leadCount = await prisma.lead.count();
     return NextResponse.json({ ok: true, statements: done.length, leadCount });

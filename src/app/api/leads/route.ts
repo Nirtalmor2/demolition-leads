@@ -1,53 +1,37 @@
-// GET /api/leads — רשימת לידים עם סינון (מקור/עיר/סטטוס/score) ומיון.
+// GET /api/leads — רשימת לידים עם סינון (מקור/עיר/סטטוס/score/חדשים-ששונו) ומיון.
+// כל שורה היא ליד ראשי של נכס; לידים נוספים לאותו נכס מוחזרים ב-related.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
+import {
+  buildLeadOrder,
+  buildLeadWhere,
+  changedSinceWhere,
+  parseSince,
+} from "@/lib/leadQuery";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-
-  const source = sp.get("source") || undefined;
-  const city = sp.get("city") || undefined;
-  const status = sp.get("status") || undefined;
-  const minScore = sp.get("minScore");
-  const q = sp.get("q") || undefined;
-  const sort = sp.get("sort") || "score";
-  const dir = sp.get("dir") === "asc" ? "asc" : "desc";
-  const take = Number(sp.get("take") || "25");
+  const take = Math.min(Number(sp.get("take") || "25"), 200);
   const skip = Number(sp.get("skip") || "0");
+  const since = parseSince(sp.get("since"));
 
-  const where: Prisma.LeadWhereInput = { dupeOfId: null };
-  if (source) where.source = source;
-  if (status) where.status = status;
-  if (city) where.city = { contains: city };
-  if (minScore) where.score = { gte: Number(minScore) };
-  if (q) {
-    where.OR = [
-      { title: { contains: q } },
-      { address: { contains: q } },
-      { block: { contains: q } },
-      { parcel: { contains: q } },
-    ];
-  }
+  const where = buildLeadWhere(sp);
 
-  const orderBy: Prisma.LeadOrderByWithRelationInput =
-    sort === "lastSeenAt"
-      ? { lastSeenAt: dir }
-      : sort === "lastViewedAt"
-        ? { lastViewedAt: dir }
-        : sort === "firstSeenAt"
-          ? { firstSeenAt: dir }
-          : sort === "city"
-            ? { city: dir }
-            : { score: dir };
+  // מונה "חדש/השתנה" — לפי כל הסינונים חוץ מ"רק חדשים" עצמו.
+  const spNoChanged = new URLSearchParams(sp);
+  spNoChanged.delete("changed");
+  const changedWhere: Prisma.LeadWhereInput | null = since
+    ? { AND: [buildLeadWhere(spNoChanged), changedSinceWhere(since)] }
+    : null;
 
   try {
-    const [leads, total, totalUrgent] = await Promise.all([
+    const [leads, total, totalUrgent, totalChanged, lastRun] = await Promise.all([
       prisma.lead.findMany({
         where,
-        orderBy,
+        orderBy: buildLeadOrder(sp),
         take,
         skip,
         select: {
@@ -68,26 +52,58 @@ export async function GET(req: NextRequest) {
           score: true,
           status: true,
           assignee: true,
+          sourceStatus: true,
           firstSeenAt: true,
           lastSeenAt: true,
+          lastChangedAt: true,
+          missingSince: true,
           lastViewedAt: true,
           _count: { select: { notes: true } },
+          dupes: {
+            select: {
+              id: true,
+              source: true,
+              stage: true,
+              title: true,
+              sourceStatus: true,
+              firstSeenAt: true,
+              lastChangedAt: true,
+              missingSince: true,
+            },
+            orderBy: { score: "desc" },
+          },
         },
       }),
       prisma.lead.count({ where }),
-      prisma.lead.count({ where: { ...where, score: { gte: 85 } } }),
+      prisma.lead.count({ where: { AND: [where, { score: { gte: 85 } }] } }),
+      changedWhere ? prisma.lead.count({ where: changedWhere }) : Promise.resolve(0),
+      prisma.ingestRun.findFirst({
+        where: { finished: { not: null } },
+        orderBy: { finished: "desc" },
+        select: { finished: true },
+      }),
     ]);
 
     return NextResponse.json({
       total,
       totalUrgent,
+      totalChanged,
+      lastIngestAt: lastRun?.finished ?? null,
       count: leads.length,
-      leads,
+      leads: leads.map(({ dupes, ...l }) => ({ ...l, related: dupes })),
     });
   } catch (error) {
     console.error("Failed to load leads from database", error);
     return NextResponse.json(
-      { total: 0, totalUrgent: 0, count: 0, leads: [], warning: "database-unavailable" },
+      {
+        total: 0,
+        totalUrgent: 0,
+        totalChanged: 0,
+        lastIngestAt: null,
+        count: 0,
+        leads: [],
+        warning: "database-unavailable",
+      },
       { status: 200 }
     );
   }

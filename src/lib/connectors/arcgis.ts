@@ -25,6 +25,11 @@ export interface ArcgisQueryOptions {
   pageSize?: number;
   /** תקרת ביטחון למספר עמודים (מונע לולאה אינסופית ב-POC) */
   maxPages?: number;
+  /**
+   * מיון יציב (בד"כ שדה המזהה). בלי מיון, ArcGIS לא מבטיח סדר קבוע בין עמודים —
+   * רשומות עלולות להיכפל או להיעלם בין ריצות, ואז נראות כ"הוסרו/חזרו" בטעות.
+   */
+  orderByFields?: string;
 }
 
 /**
@@ -42,6 +47,7 @@ export async function arcgisQueryAll(
     outSR = 2039,
     pageSize = 1000,
     maxPages = 100,
+    orderByFields,
   } = opts;
 
   const queryUrl = layerUrl.endsWith("/query")
@@ -58,6 +64,7 @@ export async function arcgisQueryAll(
       returnGeometry: returnGeometry ? "true" : "false",
       outSR,
       f: "json",
+      orderByFields,
       resultOffset: offset,
       resultRecordCount: pageSize,
     });

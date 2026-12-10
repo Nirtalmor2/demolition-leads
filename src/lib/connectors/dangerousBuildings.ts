@@ -12,6 +12,8 @@ interface MunicipalityConfig {
   layerUrl: string;
   /** האם השכבה מחזירה גאומטריה ב-WGS84 ישירות (outSR=4326) */
   outSR: number;
+  /** שדה למיון יציב בין עמודים */
+  orderBy: string;
   fields: {
     id: string;
     address: string;
@@ -26,6 +28,7 @@ const MUNICIPALITIES: MunicipalityConfig[] = [
     layerUrl:
       "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/591",
     outSR: 4326, // השרת ממיר ל-WGS84 ישירות
+    orderBy: "oid_mivne",
     fields: {
       id: "UniqueId",
       address: "t_ktovet",
@@ -52,6 +55,7 @@ export const dangerousBuildingsConnector: Connector = {
           returnGeometry: true,
           outSR: cfg.outSR,
           pageSize: 1000,
+          orderByFields: cfg.orderBy,
         });
         for (const f of features) {
           const raw = featureToRaw(f);
@@ -96,6 +100,7 @@ export const dangerousBuildingsConnector: Connector = {
       lng: ll?.lng ?? null,
       stage: "DANGEROUS_DECLARED",
       units: null,
+      sourceStatus: orderType || null, // סוג הצו — החמרה/הקלה בצו = שינוי
       rawData: raw,
     };
   },

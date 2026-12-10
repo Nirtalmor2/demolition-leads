@@ -35,9 +35,16 @@ model Lead {
   developer       String? // שם היזם (אותר ממדלן, ידני)
   developerUrl    String? // קישור לעמוד היזם במדלן
   developerSource String? // מקור היזם: "madlan" (מאומת) | "web" (חיפוש רשת, לא מאומת)
-  dupeOfId       String? // dedup חוצה-מקורות: מצביע על הליד הראשי
+  dupeOfId       String? // קיבוץ נכס: מצביע על הליד הראשי של הקבוצה (הליד עצמו לא מוצג כשורה נפרדת)
+  dupeOf         Lead?    @relation("LeadGroup", fields: [dupeOfId], references: [id], onDelete: SetNull)
+  dupes          Lead[]   @relation("LeadGroup")
   rawData        String // המטען המקורי כ-JSON
+  sourceStatus   String? // הסטטוס כפי שמופיע במקור (שלב בקשה/תחנת תכנון/סוג צו) — לזיהוי שינויים
+  contentHash    String? // טביעת אצבע של התוכן מהמקור — כתיבה ל-DB רק כשמשהו השתנה
+  lastChangedAt  DateTime? // שינוי משמעותי אחרון (חדש / שינוי שלב / שינוי סטטוס במקור / הוסר / חזר)
+  missingSince   DateTime? // לא הופיע במקור מאז (null = קיים במקור)
   notes          Note[]
+  events         LeadEvent[]
   firstSeenAt    DateTime @default(now())
   lastSeenAt     DateTime @updatedAt
   lastViewedAt   DateTime? // מועד צפייה אחרון ע"י משתמש (נצפה)
@@ -47,6 +54,24 @@ model Lead {
   @@index([status])
   @@index([source])
   @@index([score])
+  @@index([dupeOfId])
+  @@index([lastChangedAt])
+  @@index([firstSeenAt])
+}
+
+// היסטוריית שינויים של ליד, כפי שזוהו ב-ingest.
+// type: CREATED | STAGE_CHANGED | STATUS_CHANGED | REMOVED | RETURNED
+model LeadEvent {
+  id        String   @id @default(cuid())
+  leadId    String
+  type      String
+  fromValue String?
+  toValue   String?
+  createdAt DateTime @default(now())
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+  @@index([createdAt])
 }
 
 model Note {

@@ -10,6 +10,13 @@ const LAYER_URL =
   "https://services6.arcgis.com/I08Ekaykft5ELucH/arcgis/rest/services/GIS_UrbanRenewal/FeatureServer/1";
 
 // codeStatusHarashut: 1=תכנון ראשוני, 2=תכנון סטטוטורי, 3=מאושרת לפני מימוש, 4=מאושרת במימוש
+const STATUS_TEXT: Record<number, string> = {
+  1: "תכנון ראשוני",
+  2: "תכנון סטטוטורי",
+  3: "מאושרת לפני מימוש",
+  4: "מאושרת במימוש",
+};
+
 function mapStage(code: unknown): Stage {
   switch (Number(code)) {
     case 4:
@@ -40,6 +47,7 @@ export const urbanRenewalConnector: Connector = {
       returnGeometry: true,
       outSR: 2039,
       pageSize: 1000,
+      orderByFields: "OBJECTID",
     });
     return features.map(featureToRaw);
   },
@@ -75,6 +83,7 @@ export const urbanRenewalConnector: Connector = {
       lng: ll?.lng ?? null,
       stage,
       units,
+      sourceStatus: STATUS_TEXT[Number(raw.codeStatusHarashut)] ?? null,
       rawData: raw,
     };
   },

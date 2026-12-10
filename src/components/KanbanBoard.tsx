@@ -15,15 +15,18 @@ import { useState } from "react";
 import type { LeadDTO } from "@/lib/types";
 import { LEAD_STATUSES, STATUS_LABELS, type LeadStatus } from "@/lib/domain";
 import { ScoreBadge, SourceBadge } from "./ui";
+import { ChangeBadges, RelatedSources } from "./changes";
 
 function Card({
   lead,
   onSelect,
   overlay = false,
+  since = null,
 }: {
   lead: LeadDTO;
   onSelect?: (id: string) => void;
   overlay?: boolean;
+  since?: Date | null;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: lead.id,
@@ -52,6 +55,10 @@ function Card({
           {lead.city ?? ""}
         </span>
       </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1 empty:hidden">
+        <ChangeBadges lead={lead} since={since} />
+        <RelatedSources related={lead.related} />
+      </div>
     </div>
   );
 }
@@ -60,10 +67,12 @@ function Column({
   status,
   leads,
   onSelect,
+  since,
 }: {
   status: LeadStatus;
   leads: LeadDTO[];
   onSelect: (id: string) => void;
+  since: Date | null;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
@@ -85,7 +94,7 @@ function Column({
         }`}
       >
         {leads.map((l) => (
-          <Card key={l.id} lead={l} onSelect={onSelect} />
+          <Card key={l.id} lead={l} onSelect={onSelect} since={since} />
         ))}
       </div>
     </div>
@@ -96,10 +105,12 @@ export function KanbanBoard({
   leads,
   onSelect,
   onStatusChange,
+  since,
 }: {
   leads: LeadDTO[];
   onSelect: (id: string) => void;
   onStatusChange: (id: string, status: LeadStatus) => void;
+  since: Date | null;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(
@@ -138,6 +149,7 @@ export function KanbanBoard({
             status={s}
             leads={byStatus.get(s) ?? []}
             onSelect={onSelect}
+            since={since}
           />
         ))}
       </div>

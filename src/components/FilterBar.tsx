@@ -16,6 +16,8 @@ export interface Filters {
   q: string;
   sort: string;
   dir: string;
+  /** רק לידים חדשים או שהשתנו מאז הביקור הקודם */
+  changed: boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -26,6 +28,7 @@ export const EMPTY_FILTERS: Filters = {
   q: "",
   sort: "score",
   dir: "desc",
+  changed: false,
 };
 
 export function FilterBar({
@@ -102,7 +105,18 @@ export function FilterBar({
         </Select>
       </Field>
 
-      {(filters.source ||
+      <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 text-sm text-white/80 transition-colors hover:bg-white/10">
+        <input
+          type="checkbox"
+          checked={filters.changed}
+          onChange={(e) => set({ changed: e.target.checked })}
+          className="h-4 w-4 cursor-pointer accent-[var(--dashboard-accent)]"
+        />
+        רק חדשים / שהשתנו
+      </label>
+
+      {(filters.changed ||
+        filters.source ||
         filters.city ||
         filters.status ||
         filters.minScore ||

@@ -12,9 +12,24 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const groupSelect = {
+      id: true,
+      source: true,
+      stage: true,
+      title: true,
+      sourceStatus: true,
+      firstSeenAt: true,
+      lastChangedAt: true,
+      missingSince: true,
+    } as const;
     const lead = await prisma.lead.findUnique({
       where: { id },
-      include: { notes: { orderBy: { createdAt: "desc" } } },
+      include: {
+        notes: { orderBy: { createdAt: "desc" } },
+        events: { orderBy: { createdAt: "desc" }, take: 50 },
+        dupes: { select: groupSelect, orderBy: { score: "desc" } },
+        dupeOf: { select: groupSelect },
+      },
     });
     if (!lead) return NextResponse.json({ error: "not found" }, { status: 404 });
 
@@ -44,12 +59,14 @@ export async function PATCH(
     const { id } = await params;
     const body = (await req.json()) as { status?: string; assignee?: string | null };
 
-    const data: { status?: string; assignee?: string | null } = {};
+    const data: { status?: string; assignee?: string | null; dupeOfId?: null } = {};
     if (body.status !== undefined) {
       if (!LEAD_STATUSES.includes(body.status as LeadStatus)) {
         return NextResponse.json({ error: "invalid status" }, { status: 400 });
       }
       data.status = body.status;
+      // ליד שעובדים עליו לא נשאר מקובץ תחת ליד אחר — הופך לשורה גלויה מיד.
+      if (body.status !== "NEW") data.dupeOfId = null;
     }
     if (body.assignee !== undefined) data.assignee = body.assignee || null;
 

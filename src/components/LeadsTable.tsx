@@ -4,6 +4,7 @@ import type { Filters } from "./FilterBar";
 import { ScoreBadge, SourceBadge, StageBadge, STATUS_LABELS } from "./ui";
 import { SortIcon, PinIcon } from "./icons";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChangeBadges, RelatedSources } from "./changes";
 
 const PAGE_SIZES = [25, 50, 100];
 
@@ -62,6 +63,7 @@ export function LeadsTable({
   totalPages,
   onPageChange,
   onPageSizeChange,
+  since,
 }: {
   leads: LeadDTO[];
   filters: Filters;
@@ -73,6 +75,7 @@ export function LeadsTable({
   totalPages: number;
   onPageChange: (p: number) => void;
   onPageSizeChange: (sz: number) => void;
+  since: Date | null;
 }) {
   const onSort = (field: string) => {
     const dir =
@@ -85,6 +88,8 @@ export function LeadsTable({
 
   const exportUrl = (() => {
     const sp = new URLSearchParams();
+    if (since) sp.set("since", since.toISOString());
+    if (filters.changed) sp.set("changed", "1");
     if (filters.source) sp.set("source", filters.source);
     if (filters.city) sp.set("city", filters.city);
     if (filters.status) sp.set("status", filters.status);
@@ -143,6 +148,12 @@ export function LeadsTable({
                 onSort={onSort}
               />
               <SortHeader
+                label="שינוי אחרון"
+                field="lastChangedAt"
+                filters={filters}
+                onSort={onSort}
+              />
+              <SortHeader
                 label="נצפה"
                 field="lastViewedAt"
                 filters={filters}
@@ -168,16 +179,27 @@ export function LeadsTable({
                       />
                     )}
                     <span className="truncate">{l.title}</span>
+                    <ChangeBadges lead={l} since={since} />
                   </div>
                 </td>
                 <td className="px-3 py-2">
-                  <SourceBadge source={l.source} />
+                  <div className="flex flex-col items-start gap-1">
+                    <SourceBadge source={l.source} />
+                    <RelatedSources related={l.related} />
+                  </div>
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-white/50">
                   {l.city ?? "—"}
                 </td>
                 <td className="px-3 py-2">
-                  <StageBadge stage={l.stage} />
+                  <div className="flex flex-col items-start gap-0.5">
+                    <StageBadge stage={l.stage} />
+                    {l.sourceStatus && (
+                      <span className="max-w-[11rem] truncate text-[11px] text-white/40" title={l.sourceStatus}>
+                        {l.sourceStatus}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td className="px-3 py-2">
                   <ScoreBadge score={l.score} />
@@ -190,6 +212,9 @@ export function LeadsTable({
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-white/40">
                   {fmtDate(l.firstSeenAt)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2 text-white/40">
+                  {l.lastChangedAt ? fmtDate(l.lastChangedAt) : ""}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-white/40">
                   {l.lastViewedAt ? fmtDate(l.lastViewedAt) : ""}
