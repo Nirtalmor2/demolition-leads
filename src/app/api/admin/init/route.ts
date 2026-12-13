@@ -83,6 +83,19 @@ const STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "Lead_score_idx" ON "Lead"("score")`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "Lead_source_externalId_key" ON "Lead"("source", "externalId")`,
   `CREATE INDEX IF NOT EXISTS "Note_leadId_idx" ON "Note"("leadId")`,
+  // לוגין פשוט + שם המשתמש בפעולות (prisma/migrations/2_login_events).
+  `CREATE TABLE IF NOT EXISTS "LoginEvent" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "success" BOOLEAN NOT NULL,
+    "ip" TEXT,
+    "userAgent" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "LoginEvent_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "LoginEvent_createdAt_idx" ON "LoginEvent"("createdAt")`,
+  `CREATE INDEX IF NOT EXISTS "LoginEvent_ip_createdAt_idx" ON "LoginEvent"("ip", "createdAt")`,
+  `ALTER TABLE "LeadEvent" ADD COLUMN IF NOT EXISTS "actor" TEXT`,
 ];
 
 // ה-FK בנפרד — Postgres לא תומך ב-IF NOT EXISTS ל-ADD CONSTRAINT, לכן עוטפים ב-DO.

@@ -2,7 +2,13 @@
 // רכיבים משותפים לזיהוי שינויים: "מאז הביקור הקודם", תגי חדש/השתנה/הוסר, מקורות נוספים, היסטוריה.
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { LeadDTO, LeadEventDTO, RelatedLeadDTO } from "@/lib/types";
-import { SOURCE_LABELS, STAGE_LABELS, type Stage } from "@/lib/domain";
+import {
+  SOURCE_LABELS,
+  STAGE_LABELS,
+  STATUS_LABELS,
+  type LeadStatus,
+  type Stage,
+} from "@/lib/domain";
 import { SOURCE_BADGE } from "@/lib/leadColors";
 
 const LAST_ACTIVE_KEY = "niro.lastActiveAt";
@@ -149,6 +155,9 @@ const fmtDateTime = (iso: string) =>
     minute: "2-digit",
   });
 
+const statusLabel = (v: string | null) =>
+  v ? (STATUS_LABELS[v as LeadStatus] ?? v) : "—";
+
 const stageLabel = (v: string | null) =>
   v ? (STAGE_LABELS[v as Stage] ?? v) : "—";
 
@@ -170,6 +179,16 @@ function describe(e: LeadEventDTO): { title: string; detail?: string } {
       return { title: "הוסר מהמקור" };
     case "RETURNED":
       return { title: "חזר להופיע במקור" };
+    case "USER_STATUS_CHANGED":
+      return {
+        title: `${e.actor ?? "משתמש"} שינה סטטוס`,
+        detail: `${statusLabel(e.fromValue)} ← ${statusLabel(e.toValue)}`,
+      };
+    case "USER_ASSIGNED":
+      return {
+        title: `${e.actor ?? "משתמש"} עדכן הקצאה`,
+        detail: `${e.fromValue ?? "—"} ← ${e.toValue ?? "ללא"}`,
+      };
     default:
       return { title: e.type };
   }

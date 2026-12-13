@@ -60,13 +60,15 @@ model Lead {
 }
 
 // היסטוריית שינויים של ליד, כפי שזוהו ב-ingest.
-// type: CREATED | STAGE_CHANGED | STATUS_CHANGED | REMOVED | RETURNED
+// type: CREATED | STAGE_CHANGED | STATUS_CHANGED | REMOVED | RETURNED (מה-ingest)
+//       USER_STATUS_CHANGED | USER_ASSIGNED (פעולות משתמש — actor = שם המשתמש)
 model LeadEvent {
   id        String   @id @default(cuid())
   leadId    String
   type      String
   fromValue String?
   toValue   String?
+  actor     String? // שם המשתמש שביצע (לפעולות משתמש)
   createdAt DateTime @default(now())
   lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
@@ -94,4 +96,17 @@ model IngestRun {
   updated   Int       @default(0)
   errors    Int       @default(0)
   message   String? // סיכום/שגיאה אחרונה
+}
+
+// כניסות למערכת (לוגין פשוט: סיסמה משותפת + שם). נרשמים גם ניסיונות כושלים.
+model LoginEvent {
+  id        String   @id @default(cuid())
+  name      String
+  success   Boolean
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([ip, createdAt])
 }

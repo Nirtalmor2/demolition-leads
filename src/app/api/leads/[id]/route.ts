@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/domain";
+import { getCurrentUserName } from "@/lib/currentUser";
 
 export const dynamic = "force-dynamic";
 
@@ -68,9 +69,30 @@ export async function PATCH(
       // ליד שעובדים עליו לא נשאר מקובץ תחת ליד אחר — הופך לשורה גלויה מיד.
       if (body.status !== "NEW") data.dupeOfId = null;
     }
-    if (body.assignee !== undefined) data.assignee = body.assignee || null;
+    if (body.assignee !== undefined) {
+      data.assignee = body.assignee?.trim().slice(0, 80) || null;
+    }
 
-    const lead = await prisma.lead.update({ where: { id }, data });
+    const prev = await prisma.lead.findUnique({
+      where: { id },
+      select: { status: true, assignee: true },
+    });
+    if (!prev) return NextResponse.json({ error: "not found" }, { status: 404 });
+
+    // היסטוריית פעולות משתמש — מי שינה מה.
+    const actor = await getCurrentUserName();
+    const events: { leadId: string; type: string; fromValue: string | null; toValue: string | null; actor: string | null }[] = [];
+    if (data.status !== undefined && data.status !== prev.status) {
+      events.push({ leadId: id, type: "USER_STATUS_CHANGED", fromValue: prev.status, toValue: data.status, actor });
+    }
+    if (data.assignee !== undefined && data.assignee !== prev.assignee) {
+      events.push({ leadId: id, type: "USER_ASSIGNED", fromValue: prev.assignee, toValue: data.assignee, actor });
+    }
+
+    const [lead] = await prisma.$transaction([
+      prisma.lead.update({ where: { id }, data }),
+      prisma.leadEvent.createMany({ data: events }),
+    ]);
     return NextResponse.json({ lead });
   } catch (error) {
     console.error("Failed to update lead in database", error);

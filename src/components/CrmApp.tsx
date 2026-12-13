@@ -10,6 +10,7 @@ import { Spinner } from "./ui";
 import { RefreshIcon } from "./icons";
 import { useVisitSince, fmtDateTime } from "./changes";
 import { IngestStatusBadge } from "./IngestStatusBadge";
+import { UserMenu } from "./UserMenu";
 import type { IngestStatusDTO } from "@/lib/ingestStatus";
 import {
   Building2,
@@ -67,6 +68,7 @@ export function CrmApp() {
   const [totalUrgent, setTotalUrgent] = useState(0);
   const [totalChanged, setTotalChanged] = useState(0);
   const [ingest, setIngest] = useState<IngestStatusDTO | null>(null);
+  const [userName, setUserName] = useState<string | null>(null);
   const since = useVisitSince();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -79,7 +81,10 @@ export function CrmApp() {
   useEffect(() => {
     fetch("/api/meta", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d?.ingest && setIngest(d.ingest))
+      .then((d) => {
+        if (d?.ingest) setIngest(d.ingest);
+        if (d?.user) setUserName(d.user);
+      })
       .catch(() => {});
   }, []);
 
@@ -271,6 +276,8 @@ export function CrmApp() {
                   <Clock className="w-3 h-3" />
                   {clock} · {today}
                 </span>
+
+                <UserMenu name={userName} />
 
                 {/* Refresh button */}
                 <button

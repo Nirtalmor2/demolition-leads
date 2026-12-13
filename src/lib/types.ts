@@ -18,7 +18,9 @@ export type LeadEventType =
   | "STAGE_CHANGED"
   | "STATUS_CHANGED"
   | "REMOVED"
-  | "RETURNED";
+  | "RETURNED"
+  | "USER_STATUS_CHANGED"
+  | "USER_ASSIGNED";
 
 export interface LeadEventDTO {
   id: string;
@@ -26,6 +28,7 @@ export interface LeadEventDTO {
   type: LeadEventType;
   fromValue: string | null;
   toValue: string | null;
+  actor?: string | null;
   createdAt: string;
 }
 
