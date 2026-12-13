@@ -25,6 +25,8 @@ export interface IngestResult {
   events: number;
   errors: number;
   total: number;
+  /** רשומות שה-connector דחה כלא רלוונטיות */
+  skipped: number;
   message?: string;
 }
 
@@ -90,6 +92,9 @@ export function contentHashOf(lead: NormalizedLead): string {
     lead.stage,
     lead.units ?? null,
     lead.sourceStatus ?? null,
+    // ערכים נגזרים: שינוי בנוסחת הניקוד/הצפי מתעדכן אוטומטית בריצה הבאה (בלי אירועים)
+    scoreLead(lead.stage, lead.units),
+    expectedMonthsForStage(lead.stage),
     stableRaw,
   ]);
   return createHash("sha1").update(payload).digest("hex");
@@ -197,11 +202,12 @@ export async function runConnector(connector: Connector): Promise<IngestResult> 
     events: 0,
     errors: 0,
     total: 0,
+    skipped: 0,
   };
   const notes: string[] = [];
 
   try {
-    const raws = await connector.fetchRaw();
+    const raws = await connector.fetchRaw({ warn: (m) => notes.push(m) });
     res.total = raws.length;
 
     // נרמול + איחוד לפי externalId (רשומה ראשונה גוברת; הסדר יציב בזכות orderByFields).
@@ -209,7 +215,10 @@ export async function runConnector(connector: Connector): Promise<IngestResult> 
     for (const raw of raws) {
       try {
         const normalized = connector.toLead(raw);
-        if (!normalized) continue; // לא רלוונטי — דילוג שקט
+        if (!normalized) {
+          res.skipped++; // לא רלוונטי לפי כללי ה-connector
+          continue;
+        }
         const parsed = NormalizedLeadSchema.safeParse(normalized);
         if (!parsed.success) {
           res.errors++;
@@ -318,11 +327,49 @@ export async function runConnector(connector: Connector): Promise<IngestResult> 
       }
     }
 
-    // לידים שלא חזרו מהמקור → "הוסר מהמקור" (לא נמחקים: יש עליהם עבודה/הערות).
-    const vanished = existingRows.filter(
+    // לידים שלא חזרו מהמקור.
+    let vanished = existingRows.filter(
       (r) => !r.missingSince && !incoming.has(r.externalId)
     );
-    const activeBefore = existingRows.filter((r) => !r.missingSince).length;
+
+    // "סונן" ≠ "הוסר": ליד שכללי הסינון של ה-connector כבר לא מקבלים (הכללים השתנו).
+    // לא עבדו עליו → נמחק. עבדו עליו (סטטוס/הערות) → נשאר כמו שהוא.
+    let filteredOut = 0;
+    if (connector.isStillRelevant && vanished.length > 0) {
+      const filteredIds = new Set<string>();
+      const toDelete: string[] = [];
+      for (const part of chunks(vanished, 500)) {
+        const rows = await prisma.lead.findMany({
+          where: { id: { in: part.map((r) => r.id) } },
+          select: { id: true, rawData: true, status: true, _count: { select: { notes: true } } },
+        });
+        for (const row of rows) {
+          let relevant = true;
+          try {
+            relevant = connector.isStillRelevant(JSON.parse(row.rawData));
+          } catch {
+            /* rawData לא תקין — מתייחסים כרלוונטי (זהירות) */
+          }
+          if (relevant) continue;
+          filteredIds.add(row.id);
+          if (row.status === "NEW" && row._count.notes === 0) toDelete.push(row.id);
+        }
+      }
+      for (const part of chunks(toDelete, 500)) {
+        await prisma.lead.deleteMany({ where: { id: { in: part } } });
+      }
+      filteredOut = toDelete.length;
+      vanished = vanished.filter((r) => !filteredIds.has(r.id));
+      if (filteredIds.size > 0) {
+        notes.push(
+          `סוננו לפי כללי המקור: ${filteredIds.size} (נמחקו ${toDelete.length}, נשמרו ${filteredIds.size - toDelete.length} שעבדו עליהם)`
+        );
+      }
+    }
+
+    // "הוסר מהמקור" (לא נמחקים: יש עליהם עבודה/הערות) — רק אם המשיכה נראית שלמה.
+    const activeBefore =
+      existingRows.filter((r) => !r.missingSince).length - filteredOut;
     const completeEnough =
       incoming.size > 0 &&
       incoming.size >= activeBefore * MIN_COMPLETENESS_FOR_REMOVAL;
@@ -346,7 +393,7 @@ export async function runConnector(connector: Connector): Promise<IngestResult> 
     res.events = events.length;
 
     notes.unshift(
-      `נמשכו ${res.total} רשומות · חדשים ${res.created} · עודכנו ${res.updated} · ללא שינוי ${res.unchanged} · הוסרו ${res.removed}`
+      `נמשכו ${res.total} רשומות${res.skipped ? ` (${res.skipped} לא רלוונטיות)` : ""} · חדשים ${res.created} · עודכנו ${res.updated} · ללא שינוי ${res.unchanged} · הוסרו ${res.removed}`
     );
   } catch (err) {
     res.errors++;

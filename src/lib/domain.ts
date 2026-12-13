@@ -1,4 +1,4 @@
-// מודל הדומיין — הערכים החוקיים לשדות ה-"enum" (SQLite שומר String).
+// מודל הדומיין — הערכים החוקיים לשדות ה-"enum" (ב-DB נשמרים כ-String).
 // מקור אמת יחיד לטיפוסים, ולמיפוי שלב→score/צפי-חודשים (סעיפים 5 ו-8 בתוכנית).
 import { z } from "zod";
 
@@ -62,7 +62,7 @@ const STAGE_META: Record<Stage, { score: number; expectedMonths: number }> = {
   DEMOLITION_PERMIT: { score: 88, expectedMonths: 3 },
   APPROVED: { score: 60, expectedMonths: 24 },
   DEPOSITED: { score: 50, expectedMonths: 36 },
-  PLANNING: { score: 30, expectedMonths: 60 },
+  PLANNING: { score: 20, expectedMonths: 60 }, // ~5 שנים עד הריסה — עדיפות נמוכה
 };
 
 export function expectedMonthsForStage(stage: Stage): number {

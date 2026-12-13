@@ -3,7 +3,7 @@
 // מקור ראשון: תל אביב-יפו, שכבת ArcGIS ציבורית (IView2/591). נקודות.
 import { arcgisQueryAll, featureToRaw } from "./arcgis";
 import { geometryToLatLng } from "@/lib/geo";
-import type { Connector, RawRecord } from "./types";
+import type { Connector, FetchContext, RawRecord } from "./types";
 import type { NormalizedLead } from "@/lib/domain";
 
 // ── config של רשויות — הוספת רשות = עוד אובייקט במערך ──────────────────────
@@ -44,7 +44,7 @@ export const dangerousBuildingsConnector: Connector = {
   source: "DANGEROUS_BUILDING",
   label: "מבנים מסוכנים (רשויות מקומיות)",
 
-  async fetchRaw(): Promise<RawRecord[]> {
+  async fetchRaw(ctx?: FetchContext): Promise<RawRecord[]> {
     const out: RawRecord[] = [];
     for (const cfg of MUNICIPALITIES) {
       try {
@@ -63,8 +63,9 @@ export const dangerousBuildingsConnector: Connector = {
           raw.__fields = cfg.fields;
           out.push(raw);
         }
-      } catch {
-        // רשות שנכשלה לא מפילה את השאר
+      } catch (err) {
+        // רשות שנכשלה לא מפילה את השאר — אבל נרשמת כאזהרה
+        ctx?.warn(`${cfg.city}: כשל במשיכה — ${String(err).slice(0, 120)}`);
       }
     }
     return out;

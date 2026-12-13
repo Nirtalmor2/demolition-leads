@@ -1,9 +1,14 @@
 // Connector 3 — תכניות iplan / מבא"ת (IPLAN_PLAN). עומק ארצי (סעיף 6.3).
 // מקור: שכבת "קווים כחולים — תכניות מקוונות" של מנהל התכנון (ArcGIS REST, ללא token).
-// סינון: תמ"א 38/2 + פינוי-בינוי, בשלב הפקדה/אישור בלבד. גאומטריה ITM (2039).
+//
+// סינון (גרסה 2): רק תכניות שעוסקות בהריסה/התחדשות — תמ"א 38, פינוי-בינוי, התחדשות עירונית,
+// הריסה, חיזוק מבנים — שעודכנו מ-2022, ובשלב הפקדה/אישור.
+//   • ה-WAF של iplan חוסם שאילתות ארוכות (404), לכן כל מילת מפתח היא שאילתה קצרה נפרדת.
+//   • LIKE של השרת גס; הסינון המדויק נעשה בקוד (isRelevantText) על שם + מטרות התכנית.
+//   • בעבר: LIKE '%38%' תפס "חלקה 38", "גוש 10138", "טב/3835" — כ-80% רעש.
 import { arcgisQueryAll, featureToRaw } from "./arcgis";
 import { geometryToLatLng } from "@/lib/geo";
-import type { Connector, RawRecord } from "./types";
+import type { Connector, FetchContext, RawRecord } from "./types";
 import type { NormalizedLead, Stage } from "@/lib/domain";
 
 const LAYER_URL =
@@ -22,18 +27,51 @@ const OUT_FIELDS = [
   "last_update_date",
 ].join(",");
 
-// where clauses: ASCII-safe (תמ"א 38 לפי '38') ועברית (פינוי-בינוי) כ-best-effort.
-const WHERE_CLAUSES = [
-  "pl_name LIKE '%38%' OR pl_objectives LIKE '%38%'",
-  "pl_name LIKE '%פינוי בינוי%' OR pl_objectives LIKE '%פינוי בינוי%'",
-  "pl_name LIKE '%פינוי-בינוי%' OR pl_objectives LIKE '%פינוי-בינוי%'",
+/** תכניות שעודכנו לפני כן לא נמשכות (רובן ישנות ולא רלוונטיות). */
+export const MIN_UPDATE_DATE = "2022-01-01";
+const MIN_UPDATE_MS = Date.parse(`${MIN_UPDATE_DATE}T00:00:00Z`);
+
+const KEYWORDS = [
+  'תמ"א 38',
+  "תמא 38",
+  "38/2",
+  "פינוי",
+  "התחדשות עירונית",
+  "הריס",
+  "חיזוק",
 ];
 
-const APPROVED = new Set(["פרסום אישור", "התכנית אושרה", "בתהליך אישור"]);
-const DEPOSITED = new Set(["פרסום הפקדה", "בתהליך הפקדה"]);
+const WHERE_CLAUSES = KEYWORDS.map(
+  (k) =>
+    `(pl_name LIKE '%${k}%' OR pl_objectives LIKE '%${k}%') AND ` +
+    `last_update_date >= timestamp '${MIN_UPDATE_DATE} 00:00:00'`
+);
+
+/** הסינון המדויק: נושאי התחדשות — על שם התכנית + מטרותיה. */
+export const RENEWAL_RE =
+  /תמ["'״׳]{0,2}א\s*38|38\s*\/\s*2|פינוי[\s-]*ו?\s*בינוי|התחדשות\s+עירונית|חיזוק\s+(?:ה?מבנ|בני|מפני)/;
+
+/**
+ * הריסה: "הריס" לבד במטרות הוא לרוב נוסח סטנדרטי ("קביעת הוראות הריסה לבנייה חורגת") — רעש.
+ * לכן הריסה נחשבת רק בשם התכנית, או כ"הריסת מבנה/בניין קיים" במטרות.
+ */
+const DEMOLITION_NAME_RE = /הריס/;
+const DEMOLITION_OBJ_RE = /הריסת\s+(?:ה)?(?:מבנ\S*|בני\S*|בנין\S*|בינוי)\s+(?:ה)?קיימ/;
+
+export function isRelevantText(name: string, objectives: string): boolean {
+  return (
+    RENEWAL_RE.test(`${name} ${objectives}`) ||
+    DEMOLITION_NAME_RE.test(name) ||
+    DEMOLITION_OBJ_RE.test(objectives)
+  );
+}
+
+const APPROVED = new Set(["פרסום אישור", "התכנית אושרה"]);
+const DEPOSITED = new Set(["פרסום הפקדה", "בתהליך הפקדה", "בתהליך אישור"]);
 
 // מחזיר Stage רק עבור הפקדה/אישור; אחרת null (מסונן החוצה).
-function mapStage(status: unknown): Stage | null {
+// "בתהליך אישור" = עוד לא אושרה → DEPOSITED.
+export function mapStage(status: unknown): Stage | null {
   const s = String(status ?? "").trim();
   if (APPROVED.has(s)) return "APPROVED";
   if (DEPOSITED.has(s)) return "DEPOSITED";
@@ -45,12 +83,21 @@ function toInt(v: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
+/** האם הרשומה עונה על כללי הסינון הנוכחיים (משמש גם לניקוי לידים ישנים שנכנסו בכללים קודמים). */
+export function isRelevantPlan(raw: RawRecord): boolean {
+  if (!mapStage(raw.internet_short_status)) return false;
+  const updated = Number(raw.last_update_date);
+  if (!Number.isFinite(updated) || updated < MIN_UPDATE_MS) return false;
+  return isRelevantText(String(raw.pl_name ?? ""), String(raw.pl_objectives ?? ""));
+}
+
 export const iplanConnector: Connector = {
   source: "IPLAN_PLAN",
   label: "תכניות מנהל התכנון (iplan)",
 
-  async fetchRaw(): Promise<RawRecord[]> {
+  async fetchRaw(ctx?: FetchContext): Promise<RawRecord[]> {
     const byPlan = new Map<string, RawRecord>();
+    let failed = 0;
     for (const where of WHERE_CLAUSES) {
       try {
         const features = await arcgisQueryAll({
@@ -60,7 +107,7 @@ export const iplanConnector: Connector = {
           returnGeometry: true,
           outSR: 2039,
           pageSize: 1000,
-          maxPages: 60,
+          maxPages: 20,
           orderByFields: "pl_number",
         });
         for (const f of features) {
@@ -68,20 +115,24 @@ export const iplanConnector: Connector = {
           const key = String(raw.pl_number ?? "").trim();
           if (key) byPlan.set(key, raw); // מהדורה אחרונה גוברת
         }
-      } catch {
-        // סינון עברי שנחסם ע"י WAF לא מפיל את שאר השאילתות
+      } catch (err) {
+        failed++;
+        ctx?.warn(`שאילתת iplan נכשלה (${where.slice(0, 40)}…): ${String(err).slice(0, 120)}`);
       }
     }
+    // כל השאילתות נכשלו → משיכה ריקה; זריקה מונעת סימון כל הלידים כ"הוסרו".
+    if (failed === WHERE_CLAUSES.length) throw new Error("כל שאילתות iplan נכשלו");
     return [...byPlan.values()];
   },
+
+  isStillRelevant: isRelevantPlan,
 
   toLead(raw: RawRecord): NormalizedLead | null {
     const planNumber = String(raw.pl_number ?? "").trim();
     if (!planNumber) return null;
+    if (!isRelevantPlan(raw)) return null;
 
-    const stage = mapStage(raw.internet_short_status);
-    if (!stage) return null; // רק הפקדה/אישור
-
+    const stage = mapStage(raw.internet_short_status)!;
     const ll = geometryToLatLng(raw.__geometry);
 
     return {
