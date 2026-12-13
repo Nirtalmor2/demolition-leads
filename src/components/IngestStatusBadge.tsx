@@ -1,8 +1,8 @@
 "use client";
 // תג "עדכון מהמקורות": מועד ה-ingest האחרון, אדום כשהנתונים ישנים,
 // ופירוט התוצאה האחרונה לכל מקור בלחיצה.
-import { useState } from "react";
-import { DatabaseZap, AlertTriangle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { IngestStatusDTO } from "@/lib/ingestStatus";
 import { SOURCE_LABELS, type Source } from "@/lib/domain";
 import { fmtDateTime } from "./changes";
@@ -10,15 +10,57 @@ import { fmtDateTime } from "./changes";
 const sourceProblem = (s: IngestStatusDTO["sources"][number]) =>
   s.errors > 0 || /כשל|נמשכו 0 רשומות/.test(s.message ?? "");
 
+/** "לפני 5 דק'", "לפני 3 שע'", "אתמול", או תאריך. */
+function ago(iso: string, now: number): string {
+  const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
+  if (min < 2) return "עכשיו";
+  if (min < 60) return `לפני ${min} דק'`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `לפני ${h} שע'`;
+  if (h < 48) return "אתמול";
+  return new Date(iso).toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit" });
+}
+
+/** שעון שמתעדכן כל דקה — רק לזמן היחסי. */
+function useNow(): number | null {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const t = setInterval(tick, 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
 export function IngestStatusBadge({ status }: { status: IngestStatusDTO | null }) {
   const [open, setOpen] = useState(false);
+  const now = useNow();
   if (!status) return null;
 
   const problems = status.sources.filter(sourceProblem);
-  const bad = status.stale || problems.length > 0;
-  const tone = bad
-    ? "border-red-400/40 bg-red-500/15 text-red-200"
-    : "border-white/[0.12] bg-white/[0.08] text-white/70";
+  // שלושה מצבים: תקין (ירוק), תקלה במקור (כתום), נתונים ישנים (אדום)
+  const level = status.stale ? "stale" : problems.length > 0 ? "warn" : "ok";
+  const dot = {
+    ok: "bg-status-passed",
+    warn: "bg-urgency-high",
+    stale: "bg-status-failed",
+  }[level];
+  const when = status.lastIngestAt
+    ? now
+      ? ago(status.lastIngestAt, now)
+      : fmtDateTime(status.lastIngestAt)
+    : "אין נתונים";
+  const label =
+    level === "stale"
+      ? `לא עודכן מאז ${when.replace(/^לפני /, "")}`
+      : `עודכן ${when}`;
+  const issue =
+    level === "warn"
+      ? problems.length === 1
+        ? "תקלה במקור אחד"
+        : `תקלה ב-${problems.length} מקורות`
+      : null;
 
   return (
     <div
@@ -33,15 +75,27 @@ export function IngestStatusBadge({ status }: { status: IngestStatusDTO | null }
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="ingest-status-panel"
-        className={`pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:py-1 tabular-nums backdrop-blur-sm hover:bg-white/15 ${tone}`}
-        title="מועד המשיכה האחרונה מהמקורות — לחץ לפירוט"
+        className={`pressable group inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13px] tabular-nums transition-colors hover:bg-white/[0.06] ${
+          level === "stale" ? "text-red-200" : "text-white/70"
+        } ${open ? "bg-white/[0.06]" : ""}`}
+        title={
+          status.lastIngestAt
+            ? `משיכה אחרונה מהמקורות: ${fmtDateTime(status.lastIngestAt)}. לחצו לפירוט לפי מקור`
+            : "לחצו לפירוט לפי מקור"
+        }
       >
-        {bad ? <AlertTriangle aria-hidden className="h-3 w-3" /> : <DatabaseZap aria-hidden className="h-3 w-3" />}
-        <span className="hidden 2xl:inline">
-          {status.stale ? "הנתונים לא עודכנו מאז " : "עדכון מהמקורות: "}
+        <span aria-hidden className="relative flex h-2 w-2">
+          {level !== "ok" && (
+            <span className={`absolute inset-0 rounded-full ${dot} opacity-60 motion-safe:animate-ping`} />
+          )}
+          <span className={`relative h-2 w-2 rounded-full ${dot}`} />
         </span>
-        {status.lastIngestAt ? fmtDateTime(status.lastIngestAt) : "—"}
-        {!status.stale && problems.length > 0 && ` · ${problems.length} תקלות`}
+        <span>{label}</span>
+        {issue && <span className="text-urgency-high">{issue}</span>}
+        <ChevronDown
+          aria-hidden
+          className={`h-3.5 w-3.5 text-white/35 transition-transform duration-200 ease-[var(--ease-out-strong)] ${open ? "rotate-180" : ""}`}
+        />
       </button>
 
       {open && (

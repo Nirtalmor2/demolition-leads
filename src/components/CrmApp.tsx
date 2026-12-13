@@ -15,7 +15,6 @@ import {
   Building2,
   AlertTriangle,
   ChevronRight,
-  Clock,
   Table,
   ClipboardList,
   Sparkles,
@@ -297,26 +296,44 @@ export function CrmApp() {
       >
         <div className="p-3 sm:p-6">
           {/* Gradient Header */}
-          {/* בלי overflow-hidden על הכותרת עצמה — אחרת חלונית "עדכון מהמקורות" נחתכת */}
-          <header className="relative z-20 mb-3 rounded-2xl px-4 py-3 animate-fade-in sm:px-5">
-            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
-              <div className="absolute inset-0 bg-gradient-to-l from-[var(--primary-color)] via-[var(--secondary-color)] to-[var(--primary-color)]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-              <div className="absolute top-0 right-0 w-56 h-56 bg-white/[0.06] rounded-full -translate-x-1/3 -translate-y-1/2" />
+          {/* כותרת: רצועת עבודה שקטה על משטח הכרטיס; האלמנט הבולט היחיד — סרט סימון של אתר הריסה בתחתית.
+              בלי overflow-hidden על header עצמו — אחרת חלונית "עדכון מהמקורות" נחתכת. */}
+          <header className="relative z-20 mb-3 animate-fade-in">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-dashboard-card shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_12px_32px_-16px_rgb(0_0_0/0.6)]"
+            >
+              <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[var(--secondary-color)]/[0.12] to-transparent" />
+              <div className="hazard-tape absolute inset-x-0 bottom-0 h-[3px]" />
             </div>
-            {/* מובייל: שורה 1 = כותרת + משתמש, שורה 2 = מצב העדכון. דסקטופ: שורה אחת. */}
-            <div className="relative flex flex-wrap items-center gap-x-2 gap-y-2">
-              <div className="me-auto flex min-w-0 items-baseline gap-3 sm:me-2 sm:flex-1">
-                <h1 className="truncate text-lg font-bold tracking-tight text-white sm:text-xl">לידים להריסות</h1>
-                <p className="hidden text-sm text-white/55 xl:block">כל הארץ · ממקורות פתוחים</p>
+
+            {/* מובייל: שורה 1 = סימן + כותרת + משתמש, שורה 2 = מצב העדכון. דסקטופ: שורה אחת. */}
+            <div className="relative flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-3 pt-3 sm:gap-x-3 sm:px-4">
+              <div className="me-auto flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#223a66] to-[#141d33] shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] ring-1 ring-white/[0.08]"
+                >
+                  <BrandMark />
+                </span>
+                <div className="min-w-0">
+                  <h1 className="truncate text-[17px] font-bold leading-tight tracking-tight text-white sm:text-lg">
+                    לידים להריסות
+                  </h1>
+                  <p className="hidden truncate text-xs text-white/45 sm:block">
+                    כל הארץ, ממקורות פתוחים
+                  </p>
+                </div>
               </div>
-              <div className="order-last w-full empty:hidden sm:order-none sm:w-auto">
+
+              <div className="order-last w-full border-t border-white/[0.06] pt-1 empty:hidden sm:order-none sm:w-auto sm:border-0 sm:pt-0">
                 <IngestStatusBadge status={ingest} />
               </div>
               <span className="hidden xl:inline-flex">
                 <HeaderClock />
               </span>
               {view !== "table" && <ScoreGuideButton />}
+              <span aria-hidden className="hidden h-6 w-px bg-white/10 sm:block" />
               <UserMenu name={userName} />
             </div>
           </header>
@@ -460,6 +477,25 @@ export function CrmApp() {
   );
 }
 
+/** סימן המערכת: שני גושי בניין עומדים וגוש שלישי שנופל — הריסה, בצבע סרט הסימון. */
+function BrandMark() {
+  return (
+    <svg viewBox="0 0 24 24" width={22} height={22} fill="none">
+      <rect x="3.5" y="9" width="7.5" height="12" rx="1.25" fill="white" fillOpacity="0.92" />
+      <rect x="12.5" y="13.5" width="7.5" height="7.5" rx="1.25" fill="white" fillOpacity="0.5" />
+      <rect
+        x="13.25"
+        y="3.75"
+        width="6"
+        height="6"
+        rx="1.1"
+        fill="var(--urgency-medium)"
+        transform="rotate(16 16.25 6.75)"
+      />
+    </svg>
+  );
+}
+
 /** שעון בכותרת — מתעדכן כל 30 שניות ומרנדר רק את עצמו. */
 function HeaderClock() {
   const [now, setNow] = useState<Date | null>(null);
@@ -471,11 +507,17 @@ function HeaderClock() {
   }, []);
   if (!now) return null;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-xs tabular-nums text-white/70 backdrop-blur-sm">
-      <Clock className="h-3 w-3" aria-hidden />
-      {now.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })} ·{" "}
-      {now.toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", year: "numeric" })}
-    </span>
+    <time
+      dateTime={now.toISOString()}
+      className="flex items-baseline gap-2 px-2 tabular-nums"
+    >
+      <span className="text-sm font-semibold text-white/85">
+        {now.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
+      </span>
+      <span className="text-xs text-white/40">
+        {now.toLocaleDateString("he-IL", { weekday: "short", day: "numeric", month: "numeric" })}
+      </span>
+    </time>
   );
 }
 

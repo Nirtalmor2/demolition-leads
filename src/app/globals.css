@@ -190,6 +190,18 @@
   -webkit-touch-callout: none;
 }
 
+/* סרט סימון של אתר הריסה — קו תחתון של הכותרת. דוהה בקצוות כדי שלא ייראה כמו מסגרת. */
+.hazard-tape {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--urgency-medium) 0 7px,
+    transparent 7px 14px
+  );
+  opacity: 0.75;
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(to left, transparent, #000 18%, #000 82%, transparent);
+}
+
 /* Custom scrollbar */
 *::-webkit-scrollbar {
   width: 8px;

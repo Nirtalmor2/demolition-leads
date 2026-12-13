@@ -2,7 +2,7 @@
 // "מחובר כ-<שם>" + יציאה + צפייה בכניסות (מוגנת בסיסמה) + דופק למדידת זמן שהייה.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { LogOut, UserRound, History, X, Lock } from "lucide-react";
+import { LogOut, History, X, Lock } from "lucide-react";
 import { fmtDateTime } from "./changes";
 
 interface LoginRow {
@@ -296,30 +296,29 @@ export function UserMenu({ name }: { name: string | null }) {
   };
 
   if (!name) return null;
+  const initial = name.trim().charAt(0);
+  const iconBtn =
+    "pressable flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white";
   return (
     <div className="flex items-center gap-1">
-      <span
-        className="inline-flex max-w-[7rem] items-center sm:max-w-[10rem] gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-xs text-white/80"
-        title={`מחובר/ת בשם ${name}`}
-      >
-        <UserRound aria-hidden className="h-3 w-3 shrink-0" />
-        <span className="truncate">{name}</span>
+      <span className="flex min-w-0 items-center gap-2 ps-1 pe-1.5" title={`מחובר/ת בשם ${name}`}>
+        <span
+          role="img"
+          aria-label={`מחובר/ת בשם ${name}`}
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[var(--secondary-color)] to-[var(--primary-color)] text-sm font-semibold text-white ring-1 ring-white/15"
+        >
+          {initial}
+        </span>
+        <span aria-hidden className="hidden max-w-[9rem] truncate text-sm font-medium text-white/85 sm:inline">
+          {name}
+        </span>
       </span>
-      <button
-        onClick={() => setShowLogins(true)}
-        className="pressable flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-white/60 hover:bg-white/10 hover:text-white"
-        aria-label="כניסות אחרונות"
-        title="כניסות אחרונות"
-      >
-        <History aria-hidden className="h-4 w-4" />
+      <span aria-hidden className="mx-0.5 h-5 w-px bg-white/10" />
+      <button onClick={() => setShowLogins(true)} className={iconBtn} aria-label="כניסות אחרונות" title="כניסות אחרונות">
+        <History aria-hidden className="h-[18px] w-[18px]" />
       </button>
-      <button
-        onClick={logout}
-        className="pressable flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-white/60 hover:bg-white/10 hover:text-white"
-        aria-label="יציאה"
-        title="יציאה"
-      >
-        <LogOut aria-hidden className="h-4 w-4" />
+      <button onClick={logout} className={iconBtn} aria-label="יציאה" title="יציאה">
+        <LogOut aria-hidden className="h-[18px] w-[18px]" />
       </button>
       {/* portal: הכותרת עם transform/overflow — הדיאלוג חייב לצאת ממנה כדי לכסות את כל המסך */}
       {showLogins &&
