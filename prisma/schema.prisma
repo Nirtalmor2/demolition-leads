@@ -124,3 +124,16 @@ model LoginEvent {
   @@index([createdAt])
   @@index([ip, createdAt])
 }
+
+// ביקור רציף של משתמש מחובר (נמדד בדופק מהדפדפן כל דקה, רק כשהלשונית גלויה).
+// הפסקה של יותר מ-10 דקות פותחת ביקור חדש. משך = lastSeenAt - startedAt.
+model UserVisit {
+  id         String   @id @default(cuid())
+  name       String
+  sessionIat BigInt // מועד הנפקת ה-session — מבדיל בין דפדפנים של אותו שם
+  startedAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([name, sessionIat, lastSeenAt])
+  @@index([startedAt])
+}
