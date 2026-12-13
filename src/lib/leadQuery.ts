@@ -95,7 +95,6 @@ export function buildLeadWhere(
   const since = parseSince(sp.get("since"));
   const changedOnly = sp.get("changed") === "1";
   const view = sp.get("view"); // hot | mine | (all)
-  const showAll = sp.get("all") === "1"; // "הצג גם לא רלוונטיים"
 
   const and: Prisma.LeadWhereInput[] = [{ dupeOfId: null }];
   if (source) and.push({ source });
@@ -114,7 +113,8 @@ export function buildLeadWhere(
   }
   if (changedOnly && since) and.push(changedSinceWhere(since));
   // סינון לפי סטטוס מפורש (למשל "לא רלוונטי") גובר על ברירת המחדל
-  if (!showAll && !status) and.push(relevantWhere());
+  // סינון לפי סטטוס (למשל "אבד") מציג גם לידים שהוסתרו כלא רלוונטיים
+  if (!status) and.push(relevantWhere());
   if (view === "hot") and.push(hotWhere());
   if (view === "mine") {
     // "שלי" = מוקצה למשתמש המחובר (לפי השם בכניסה). בלי session — אין תוצאות.

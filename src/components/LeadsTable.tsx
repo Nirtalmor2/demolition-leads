@@ -2,7 +2,7 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import type { LeadDTO } from "@/lib/types";
 import type { Filters } from "./FilterBar";
-import { ScoreBadge, SourceBadge, StageBadge, STATUS_LABELS } from "./ui";
+import { AssigneeBadge, ScoreBadge, SourceBadge, StageBadge, STATUS_LABELS } from "./ui";
 import { ScoreGuideButton } from "./ScoreGuide";
 import { SortIcon, PinIcon } from "./icons";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, SearchX } from "lucide-react";
@@ -93,6 +93,7 @@ function LeadCard({
           <SourceBadge source={l.source} />
           <StageBadge stage={l.stage} />
           {l.city && <span>{l.city}</span>}
+          <AssigneeBadge name={l.assignee} />
           <ChangeBadges lead={l} since={since} />
         </div>
       </button>
@@ -159,6 +160,9 @@ function LeadsTableImpl({
     };
   }, [leads]); // רוחבי העמודות משתנים עם הנתונים
 
+  // כשכרטיס ליד פתוח לצד הטבלה (xl ומעלה) — מסתירים עמודות משניות כדי שהטבלה לא תיחתך
+  const secondary = selectedId ? "xl:hidden" : "";
+
   const onSort = (field: string) => {
     const dir =
       filters.sort === field && filters.dir === "desc" ? "asc" : "desc";
@@ -173,7 +177,6 @@ function LeadsTableImpl({
     if (since) sp.set("since", since.toISOString());
     if (filters.changed) sp.set("changed", "1");
     if (filters.view !== "all") sp.set("view", filters.view);
-    if (filters.showAll) sp.set("all", "1");
     if (filters.source) sp.set("source", filters.source);
     if (filters.city) sp.set("city", filters.city);
     if (filters.status) sp.set("status", filters.status);
@@ -231,7 +234,7 @@ function LeadsTableImpl({
                 filters={filters}
                 onSort={onSort}
               />
-              <SortHeader label="שלב" filters={filters} onSort={onSort} />
+              <SortHeader label="שלב" filters={filters} onSort={onSort} className={secondary} />
               <SortHeader
                 label="דחיפות"
                 thRef={scoreThRef}
@@ -239,7 +242,7 @@ function LeadsTableImpl({
                 filters={filters}
                 onSort={onSort}
               />
-              <SortHeader label="יח״ד מתוכננות" filters={filters} onSort={onSort} />
+              <SortHeader label="יח״ד מתוכננות" filters={filters} onSort={onSort} className={secondary} />
               <SortHeader label="סטטוס" filters={filters} onSort={onSort} />
               <SortHeader
                 label="תאריך במקור"
@@ -258,8 +261,9 @@ function LeadsTableImpl({
                 field="lastViewedAt"
                 filters={filters}
                 onSort={onSort}
+                className={secondary}
               />
-              <SortHeader label="הערות" filters={filters} onSort={onSort} />
+              <SortHeader label="הערות" filters={filters} onSort={onSort} className={secondary} />
             </tr>
           </thead>
           <tbody>
@@ -304,7 +308,7 @@ function LeadsTableImpl({
                 <td className="max-w-[9rem] truncate whitespace-nowrap px-3 py-2 text-white/55" title={l.city ?? undefined}>
                   {l.city ?? "—"}
                 </td>
-                <td className="px-3 py-2">
+                <td className={`px-3 py-2 ${secondary}`}>
                   <div className="flex flex-col items-start gap-0.5">
                     <StageBadge stage={l.stage} />
                     {l.sourceStatus && (
@@ -317,11 +321,14 @@ function LeadsTableImpl({
                 <td className="px-3 py-2">
                   <ScoreBadge score={l.score} />
                 </td>
-                <td className="px-3 py-2 tabular-nums text-white/55">
+                <td className={`px-3 py-2 tabular-nums text-white/55 ${secondary}`}>
                   {l.units != null ? l.units.toLocaleString("he-IL") : "—"}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-white/50">
-                  {STATUS_LABELS[l.status]}
+                  <div className="flex flex-col items-start gap-1">
+                    {STATUS_LABELS[l.status]}
+                    <AssigneeBadge name={l.assignee} />
+                  </div>
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 tabular-nums text-white/45">
                   {l.sourceDate ? (
@@ -336,10 +343,10 @@ function LeadsTableImpl({
                 <td className="whitespace-nowrap px-3 py-2 tabular-nums text-white/45">
                   {l.lastChangedAt ? fmtDate(l.lastChangedAt) : ""}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-white/45">
+                <td className={`whitespace-nowrap px-3 py-2 tabular-nums text-white/45 ${secondary}`}>
                   {l.lastViewedAt ? fmtDate(l.lastViewedAt) : ""}
                 </td>
-                <td className="px-3 py-2 text-center tabular-nums text-white/55">
+                <td className={`px-3 py-2 text-center tabular-nums text-white/55 ${secondary}`}>
                   {l._count?.notes ? l._count.notes : "—"}
                 </td>
               </tr>

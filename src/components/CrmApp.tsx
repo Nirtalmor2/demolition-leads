@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LeadDTO } from "@/lib/types";
 import type { LeadStatus } from "@/lib/domain";
 import { FilterBar, EMPTY_FILTERS, ViewTabs, type Filters } from "./FilterBar";
@@ -43,7 +43,6 @@ function buildQuery(
   if (since) sp.set("since", since.toISOString());
   if (f.changed) sp.set("changed", "1");
   if (f.view !== "all") sp.set("view", f.view);
-  if (f.showAll) sp.set("all", "1");
   if (f.source) sp.set("source", f.source);
   if (f.city) sp.set("city", f.city);
   if (f.status) sp.set("status", f.status);
@@ -64,9 +63,8 @@ export function CrmApp() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  const [totalUrgent, setTotalUrgent] = useState(0);
   const [totalChanged, setTotalChanged] = useState(0);
   const [ingest, setIngest] = useState<IngestStatusDTO | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
@@ -79,8 +77,11 @@ export function CrmApp() {
   // קישור ישיר לליד: /?lead=<id> פותח את המגירה (מהמייל היומי / שיתוף בין משתמשים).
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("lead");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- קריאה חד-פעמית מה-URL
-    if (id) setSelectedId(id);
+    if (id) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- קריאה חד-פעמית מה-URL
+      setSelectedId(id);
+      setSidebarOpen(false);
+    }
   }, []);
 
   // מצב ה-ingest — פעם אחת בפתיחה (לא בכל דפדוף).
@@ -121,7 +122,6 @@ export function CrmApp() {
         }
         setLeads(data.leads ?? []);
         setTotal(data.total ?? 0);
-        setTotalUrgent(data.totalUrgent ?? 0);
         setTotalChanged(data.totalChanged ?? 0);
         setLoading(false);
       } catch (err) {
@@ -146,11 +146,6 @@ export function CrmApp() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [reload, since]);
-
-  const stats = useMemo(() => ({
-    total,
-    urgent: totalUrgent,
-  }), [total, totalUrgent]);
 
   const onStatusChange = useCallback(async (id: string, status: LeadStatus) => {
     let previous: LeadStatus | undefined;
@@ -197,6 +192,11 @@ export function CrmApp() {
   }, []);
 
   const closeDrawer = useCallback(() => setSelectedId(null), []);
+  // פתיחת ליד מכווצת את סרגל הצד — יותר מקום לטבלה ולכרטיס
+  const openLead = useCallback((id: string) => {
+    setSelectedId(id);
+    setSidebarOpen(false);
+  }, []);
 
 
   return (
@@ -295,21 +295,18 @@ export function CrmApp() {
       >
         <div className="p-3 sm:p-6">
           {/* Gradient Header */}
-          <header className="relative mb-4 overflow-hidden rounded-2xl p-4 animate-fade-in sm:mb-6 sm:p-6">
+          <header className="relative mb-3 overflow-hidden rounded-2xl px-4 py-3 animate-fade-in sm:px-5">
             <div className="absolute inset-0 bg-gradient-to-l from-[var(--primary-color)] via-[var(--secondary-color)] to-[var(--primary-color)]" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-            <div aria-hidden className="pointer-events-none absolute top-0 right-0 w-72 h-72 bg-white/[0.06] rounded-full -translate-x-1/3 -translate-y-1/2" />
-            <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/3 w-48 h-48 bg-white/[0.05] rounded-full translate-y-1/2" />
-            <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-              <div className="min-w-0">
-                <h1 className="text-xl font-bold tracking-tight text-white text-balance sm:text-2xl">
-                  לידים להריסות
-                </h1>
-                <p className="mt-0.5 text-sm text-white/60">כל הארץ · ממקורות פתוחים</p>
+            <div aria-hidden className="pointer-events-none absolute top-0 right-0 w-56 h-56 bg-white/[0.06] rounded-full -translate-x-1/3 -translate-y-1/2" />
+            <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="flex min-w-0 items-baseline gap-3">
+                <h1 className="text-lg font-bold tracking-tight text-white sm:text-xl">לידים להריסות</h1>
+                <p className="hidden text-sm text-white/55 xl:block">כל הארץ · ממקורות פתוחים</p>
               </div>
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <IngestStatusBadge status={ingest} />
-                <span className="hidden lg:inline-flex">
+                <span className="hidden xl:inline-flex">
                   <HeaderClock />
                 </span>
                 {view !== "table" && <ScoreGuideButton />}
@@ -326,46 +323,36 @@ export function CrmApp() {
             </div>
           </header>
 
-          {/* Stats cards row — כל כרטיס הוא גם קיצור לסינון */}
-          <div className="mb-4 grid grid-cols-3 gap-2 animate-fade-in sm:mb-6 sm:gap-4">
-            <StatsCard
-              icon={<Building2 className="h-5 w-5" aria-hidden />}
-              title="לידים בתצוגה"
-              value={stats.total}
-              color="blue"
-            />
-            <StatsCard
-              icon={<AlertTriangle className="h-5 w-5" aria-hidden />}
-              title="דחופים מאוד"
-              value={stats.urgent}
-              color="red"
-              active={filters.minScore === "85"}
-              onClick={() =>
-                handleFilterChange({ ...filters, minScore: filters.minScore === "85" ? "" : "85" })
-              }
-              hint="הצג רק לידים בדחיפות 85 ומעלה"
-            />
-            <StatsCard
-              icon={<Sparkles className="h-5 w-5" aria-hidden />}
-              title={filters.changed ? "חדשים / השתנו · מסונן" : "חדשים מאז הביקור"}
-              value={totalChanged}
-              color="green"
-              active={filters.changed}
-              onClick={() => handleFilterChange({ ...filters, changed: !filters.changed })}
-              hint={
-                since
-                  ? `חדשים או שהשתנו מאז ${fmtDateTime(since.toISOString())}`
-                  : "חדשים או שהשתנו מאז הביקור הקודם"
-              }
-            />
-          </div>
-
-          {/* View toggle */}
-          <div className="mb-4 flex flex-wrap items-center gap-3 animate-fade-in">
+          {/* תצוגה + מונים — שורה אחת (במקום כרטיסי סטטיסטיקה גדולים) */}
+          <div className="mb-3 flex flex-wrap items-center gap-2 animate-fade-in sm:gap-3">
             <ViewTabs
               value={filters.view}
               onChange={(v) => handleFilterChange({ ...filters, view: v })}
             />
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-status-info/25 bg-status-info/10 px-3 py-1.5 text-sm text-white/70">
+              <Building2 className="h-4 w-4 text-status-info" aria-hidden />
+              <b className="font-semibold tabular-nums text-white">{total.toLocaleString("he-IL")}</b>
+              לידים
+            </span>
+            <button
+              type="button"
+              onClick={() => handleFilterChange({ ...filters, changed: !filters.changed })}
+              aria-pressed={filters.changed}
+              title={
+                since
+                  ? `חדשים או שהשתנו מאז ${fmtDateTime(since.toISOString())} — לחיצה מסננת`
+                  : "חדשים או שהשתנו מאז הביקור הקודם — לחיצה מסננת"
+              }
+              className={`pressable inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+                filters.changed
+                  ? "border-status-passed/60 bg-status-passed/25 text-white ring-1 ring-status-passed/50"
+                  : "border-status-passed/25 bg-status-passed/10 text-white/70 hover:bg-status-passed/20"
+              }`}
+            >
+              <Sparkles className="h-4 w-4 text-status-passed" aria-hidden />
+              <b className="font-semibold tabular-nums text-white">{totalChanged.toLocaleString("he-IL")}</b>
+              {filters.changed ? "חדשים / השתנו · מסונן" : "חדשים מאז הביקור"}
+            </button>
             <div className="flex rounded-lg border border-white/10 bg-dashboard-card p-1 md:hidden">
               {VIEWS.map(({ id, label, Icon }) => (
                 <button
@@ -395,7 +382,7 @@ export function CrmApp() {
                 leadId={selectedId}
                 onClose={closeDrawer}
                 onChanged={reload}
-                onSelect={setSelectedId}
+                onSelect={openLead}
                 since={since}
                 currentUser={userName}
                 knownUsers={knownUsers}
@@ -421,7 +408,7 @@ export function CrmApp() {
                   leads={leads}
                   filters={filters}
                   onChange={handleFilterChange}
-                  onSelect={setSelectedId}
+                  onSelect={openLead}
                   page={page}
                   pageSize={pageSize}
                   total={total}
@@ -435,7 +422,7 @@ export function CrmApp() {
               ) : (
                 <KanbanBoard
                   leads={leads}
-                  onSelect={setSelectedId}
+                  onSelect={openLead}
                   onStatusChange={onStatusChange}
                   since={since}
                 />
@@ -474,58 +461,6 @@ function HeaderClock() {
       {now.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })} ·{" "}
       {now.toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", year: "numeric" })}
     </span>
-  );
-}
-
-const STATS_TONE = {
-  blue: { card: "from-status-info/15 to-status-info/5 border-status-info/25", icon: "text-status-info", ring: "ring-status-info/60" },
-  red: { card: "from-status-failed/15 to-status-failed/5 border-status-failed/25", icon: "text-status-failed", ring: "ring-status-failed/60" },
-  green: { card: "from-status-passed/15 to-status-passed/5 border-status-passed/25", icon: "text-status-passed", ring: "ring-status-passed/60" },
-} as const;
-
-function StatsCard({
-  icon,
-  title,
-  value,
-  color,
-  active = false,
-  onClick,
-  hint,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  value: number;
-  color: keyof typeof STATS_TONE;
-  active?: boolean;
-  onClick?: () => void;
-  hint?: string;
-}) {
-  const t = STATS_TONE[color];
-  const body = (
-    <div className="flex items-start justify-between gap-2">
-      <div className="min-w-0">
-        <p className="truncate text-xs text-white/60 sm:text-sm">{title}</p>
-        <p className="mt-1 text-xl font-bold tabular-nums text-white sm:text-2xl">
-          {value.toLocaleString("he-IL")}
-        </p>
-      </div>
-      <div className={`hidden shrink-0 sm:block ${t.icon}`}>{icon}</div>
-    </div>
-  );
-  const cls = `rounded-xl border bg-gradient-to-br p-3 text-right sm:p-4 ${t.card} ${
-    active ? `ring-2 ${t.ring}` : ""
-  }`;
-  if (!onClick) return <div className={cls}>{body}</div>;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      title={hint}
-      className={`${cls} card-hover pressable cursor-pointer`}
-    >
-      {body}
-    </button>
   );
 }
 

@@ -37,11 +37,11 @@ export function IngestStatusBadge({ status }: { status: IngestStatusDTO | null }
         title="מועד המשיכה האחרונה מהמקורות — לחץ לפירוט"
       >
         {bad ? <AlertTriangle aria-hidden className="h-3 w-3" /> : <DatabaseZap aria-hidden className="h-3 w-3" />}
-        <span className="hidden sm:inline">
+        <span className="hidden 2xl:inline">
           {status.stale ? "הנתונים לא עודכנו מאז " : "עדכון מהמקורות: "}
         </span>
         {status.lastIngestAt ? fmtDateTime(status.lastIngestAt) : "—"}
-        {!status.stale && problems.length > 0 && ` · ${problems.length} מקורות עם תקלה`}
+        {!status.stale && problems.length > 0 && ` · ${problems.length} תקלות`}
       </button>
 
       {open && (

@@ -14,7 +14,7 @@ import {
 import { useState } from "react";
 import type { LeadDTO } from "@/lib/types";
 import { LEAD_STATUSES, STATUS_LABELS, type LeadStatus } from "@/lib/domain";
-import { ScoreBadge, SourceBadge } from "./ui";
+import { AssigneeBadge, ScoreBadge, SourceBadge } from "./ui";
 import { ChangeBadges, RelatedSources } from "./changes";
 
 function Card({
@@ -60,6 +60,7 @@ function Card({
         </span>
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1 empty:hidden">
+        <AssigneeBadge name={lead.assignee} />
         <ChangeBadges lead={lead} since={since} />
         <RelatedSources related={lead.related} />
       </div>

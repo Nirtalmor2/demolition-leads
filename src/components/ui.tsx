@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode, SelectHTMLAttributes } from "react";
+import { UserRound } from "lucide-react";
 import { urgencyOf, SOURCE_BADGE, NEUTRAL_BADGE } from "@/lib/leadColors";
 import {
   SOURCE_LABELS,
@@ -42,6 +43,20 @@ export function ScoreBadge({ score }: { score: number }) {
   );
 }
 
+/** העובד שהליד מוקצה לו — מוצג בשורה/בכרטיס. */
+export function AssigneeBadge({ name }: { name: string | null | undefined }) {
+  if (!name) return null;
+  return (
+    <span
+      className="inline-flex max-w-[9rem] items-center gap-1 whitespace-nowrap rounded-full bg-[var(--dashboard-accent)]/15 px-2 py-0.5 text-[11px] font-medium text-white/85 ring-1 ring-inset ring-[var(--dashboard-accent)]/35"
+      title={`מוקצה ל${name}`}
+    >
+      <UserRound aria-hidden className="h-3 w-3 shrink-0" />
+      <span className="truncate">{name}</span>
+    </span>
+  );
+}
+
 export function SourceBadge({ source }: { source: Source }) {
   return (
     <Badge
@@ -67,13 +82,16 @@ export { STATUS_LABELS };
 export function Field({
   label,
   children,
+  hideLabel = false,
 }: {
   label: string;
   children: ReactNode;
+  /** תווית לקוראי מסך בלבד — חוסך שורה בסרגל צפוף */
+  hideLabel?: boolean;
 }) {
   return (
     <label className="flex flex-col gap-1 text-xs font-medium text-white/50">
-      <span>{label}</span>
+      <span className={hideLabel ? "sr-only" : undefined}>{label}</span>
       {children}
     </label>
   );

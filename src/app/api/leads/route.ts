@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
       : null;
 
   try {
-    const [leads, total, totalUrgent, totalChanged] = await Promise.all([
+    const [leads, total, totalChanged] = await Promise.all([
       prisma.lead.findMany({
         where,
         orderBy: buildLeadOrder(sp),
@@ -87,13 +87,11 @@ export async function GET(req: NextRequest) {
         },
       }),
       prisma.lead.count({ where }),
-      prisma.lead.count({ where: { AND: [where, { score: { gte: 85 } }] } }),
       changedWhere ? prisma.lead.count({ where: changedWhere }) : Promise.resolve(0),
     ]);
 
     return NextResponse.json({
       total,
-      totalUrgent,
       totalChanged: changedOnly ? total : totalChanged,
       count: leads.length,
       leads: leads.map(({ dupes, ...l }) => ({ ...l, related: dupes })),
@@ -103,7 +101,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         total: 0,
-        totalUrgent: 0,
         totalChanged: 0,
         count: 0,
         leads: [],
