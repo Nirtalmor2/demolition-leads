@@ -52,14 +52,30 @@ const CHUNK = 200;
 // שדות במטען הגולמי שמשתנים בלי שהנכס השתנה — לא נכנסים לטביעת האצבע.
 const VOLATILE_RAW_KEYS = new Set([
   "date_import", // מבנים מסוכנים: תאריך טעינה לשכבה, מתחלף כל יום
-  "Shape__Area",
-  "Shape__Length",
 ]);
 
-function contentHashOf(lead: NormalizedLead): string {
+// שדות שלא נשמרים ב-DB בכלל: גאומטריה (עד 95% מנפח הרשומה — נשמר רק lat/lng),
+// שדות פנימיים של ה-connector (מתחילים ב-"__") ושטחי צורה טכניים.
+const DROPPED_RAW_KEYS = new Set(["Shape__Area", "Shape__Length", "Shape_Area", "Shape_Length"]);
+
+/** המטען הגולמי כפי שנשמר ב-DB: ממוין, בלי גאומטריה ובלי שדות פנימיים. */
+export function storedRaw(lead: NormalizedLead): Record<string, unknown> {
   const raw = (lead.rawData ?? {}) as Record<string, unknown>;
-  const stableRaw: Record<string, unknown> = {};
+  const out: Record<string, unknown> = {};
   for (const k of Object.keys(raw).sort()) {
+    if (k.startsWith("__") || DROPPED_RAW_KEYS.has(k)) continue;
+    out[k] = raw[k];
+  }
+  return out;
+}
+
+const round6 = (n: number | null | undefined) =>
+  n == null ? null : Math.round(n * 1e6) / 1e6;
+
+export function contentHashOf(lead: NormalizedLead): string {
+  const raw = storedRaw(lead);
+  const stableRaw: Record<string, unknown> = {};
+  for (const k of Object.keys(raw)) {
     if (!VOLATILE_RAW_KEYS.has(k)) stableRaw[k] = raw[k];
   }
   const payload = JSON.stringify([
@@ -69,8 +85,8 @@ function contentHashOf(lead: NormalizedLead): string {
     lead.city ?? null,
     lead.block ?? null,
     lead.parcel ?? null,
-    lead.lat ?? null,
-    lead.lng ?? null,
+    round6(lead.lat),
+    round6(lead.lng),
     lead.stage,
     lead.units ?? null,
     lead.sourceStatus ?? null,
@@ -95,7 +111,7 @@ function leadData(lead: NormalizedLead, hash: string) {
     score: scoreLead(lead.stage, lead.units),
     sourceStatus: lead.sourceStatus ?? null,
     contentHash: hash,
-    rawData: JSON.stringify(lead.rawData ?? {}),
+    rawData: JSON.stringify(storedRaw(lead)),
   };
 }
 
@@ -103,6 +119,61 @@ function chunks<T>(arr: T[], size = CHUNK): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
   return out;
+}
+
+interface UpdateRow {
+  id: string;
+  lead: NormalizedLead;
+  hash: string;
+  /** שינוי משמעותי (שלב/סטטוס במקור/חזר) → מעדכן lastChangedAt */
+  changed: boolean;
+  events: EventRow[];
+}
+
+/** UPDATE ... FROM unnest(...) — עדכון של עד CHUNK רשומות בשאילתה אחת. */
+async function batchUpdate(rows: UpdateRow[], now: Date): Promise<void> {
+  const d = rows.map((r) => ({ id: r.id, changed: r.changed, ...leadData(r.lead, r.hash) }));
+  await prisma.$executeRaw`
+    UPDATE "Lead" AS l SET
+      "title" = v.title,
+      "url" = v.url,
+      "address" = v.address,
+      "city" = v.city,
+      "block" = v.block,
+      "parcel" = v.parcel,
+      "lat" = v.lat,
+      "lng" = v.lng,
+      "stage" = v.stage,
+      "units" = v.units,
+      "expectedMonths" = v.expected_months,
+      "score" = v.score,
+      "sourceStatus" = v.source_status,
+      "contentHash" = v.content_hash,
+      "rawData" = v.raw_data,
+      "missingSince" = NULL,
+      "lastSeenAt" = ${now},
+      "lastChangedAt" = CASE WHEN v.changed THEN ${now} ELSE l."lastChangedAt" END
+    FROM unnest(
+      ${d.map((x) => x.id)}::text[],
+      ${d.map((x) => x.title)}::text[],
+      ${d.map((x) => x.url)}::text[],
+      ${d.map((x) => x.address)}::text[],
+      ${d.map((x) => x.city)}::text[],
+      ${d.map((x) => x.block)}::text[],
+      ${d.map((x) => x.parcel)}::text[],
+      ${d.map((x) => x.lat)}::double precision[],
+      ${d.map((x) => x.lng)}::double precision[],
+      ${d.map((x) => x.stage)}::text[],
+      ${d.map((x) => x.units)}::int[],
+      ${d.map((x) => x.expectedMonths)}::int[],
+      ${d.map((x) => x.score)}::int[],
+      ${d.map((x) => x.sourceStatus)}::text[],
+      ${d.map((x) => x.contentHash)}::text[],
+      ${d.map((x) => x.rawData)}::text[],
+      ${d.map((x) => x.changed)}::boolean[]
+    ) AS v(id, title, url, address, city, block, parcel, lat, lng, stage, units,
+           expected_months, score, source_status, content_hash, raw_data, changed)
+    WHERE l.id = v.id`;
 }
 
 async function insertEvents(events: EventRow[]): Promise<void> {
@@ -171,6 +242,7 @@ export async function runConnector(connector: Connector): Promise<IngestResult> 
     const now = new Date();
     const events: EventRow[] = [];
     const toCreate: { lead: NormalizedLead; hash: string }[] = [];
+    const toUpdate: UpdateRow[] = [];
 
     for (const lead of incoming.values()) {
       const hash = contentHashOf(lead);
@@ -210,19 +282,18 @@ export async function runConnector(connector: Connector): Promise<IngestResult> 
         });
       }
 
+      toUpdate.push({ id: prev.id, lead, hash, changed: leadEvents.length > 0, events: leadEvents });
+    }
+
+    // עדכון ב-batch: UPDATE אחד לכל 200 רשומות (במקום UPDATE לכל רשומה).
+    for (const part of chunks(toUpdate)) {
       try {
-        await prisma.lead.update({
-          where: { id: prev.id },
-          data: {
-            ...leadData(lead, hash),
-            missingSince: null,
-            ...(leadEvents.length ? { lastChangedAt: now } : {}),
-          },
-        });
-        res.updated++;
-        events.push(...leadEvents);
-      } catch {
-        res.errors++;
+        await batchUpdate(part, now);
+        res.updated += part.length;
+        for (const u of part) events.push(...u.events);
+      } catch (err) {
+        res.errors += part.length;
+        notes.push(`כשל בעדכון: ${String(err).slice(0, 200)}`);
       }
     }
 
@@ -306,4 +377,18 @@ export async function runConnectors(
     results.push(await runConnector(c));
   }
   return results;
+}
+
+/** מדיניות שמירה: מוחק היסטוריה טכנית ישנה, כדי שהטבלאות לא יגדלו לנצח. */
+export async function pruneOldRecords(): Promise<{ ingestRuns: number; logins: number }> {
+  const day = 24 * 60 * 60 * 1000;
+  const [runs, logins] = await Promise.all([
+    prisma.ingestRun.deleteMany({
+      where: { startedAt: { lt: new Date(Date.now() - 180 * day) } },
+    }),
+    prisma.loginEvent.deleteMany({
+      where: { createdAt: { lt: new Date(Date.now() - 365 * day) } },
+    }),
+  ]);
+  return { ingestRuns: runs.count, logins: logins.count };
 }

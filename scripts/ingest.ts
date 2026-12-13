@@ -2,7 +2,7 @@
 //   npx tsx scripts/ingest.ts            — כל המקורות
 //   npx tsx scripts/ingest.ts URBAN_RENEWAL — מקור בודד
 import { CONNECTORS, getConnector } from "../src/lib/connectors";
-import { runConnectors } from "../src/lib/ingest";
+import { pruneOldRecords, runConnectors } from "../src/lib/ingest";
 import { runCrossSourceDedup } from "../src/lib/dedup";
 import type { Source } from "../src/lib/domain";
 
@@ -24,6 +24,9 @@ async function main() {
   console.log(
     `  קבוצות: ${dedup.groups}, לידים מקובצים: ${dedup.grouped}, שיוכים שהשתנו: ${dedup.changed}`
   );
+
+  const pruned = await pruneOldRecords();
+  console.log(`  ניקוי היסטוריה: ${pruned.ingestRuns} ריצות, ${pruned.logins} כניסות`);
 
   console.log(`✓ הסתיים ב-${((Date.now() - t0) / 1000).toFixed(1)}s`);
   process.exit(0);

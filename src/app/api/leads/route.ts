@@ -12,10 +12,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
+function clampInt(v: string | null, def: number, min: number, max: number): number {
+  const n = Number.parseInt(v ?? "", 10);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+}
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const take = Math.min(Number(sp.get("take") || "25"), 200);
-  const skip = Number(sp.get("skip") || "0");
+  const take = clampInt(sp.get("take"), 25, 1, 200);
+  const skip = clampInt(sp.get("skip"), 0, 0, 1_000_000);
   const since = parseSince(sp.get("since"));
 
   const where = buildLeadWhere(sp);
@@ -23,9 +28,12 @@ export async function GET(req: NextRequest) {
   // מונה "חדש/השתנה" — לפי כל הסינונים חוץ מ"רק חדשים" עצמו.
   const spNoChanged = new URLSearchParams(sp);
   spNoChanged.delete("changed");
-  const changedWhere: Prisma.LeadWhereInput | null = since
-    ? { AND: [buildLeadWhere(spNoChanged), changedSinceWhere(since)] }
-    : null;
+  // כשהסינון "רק חדשים" פעיל, המונה שווה ל-total — לא צריך שאילתה נוספת.
+  const changedOnly = sp.get("changed") === "1";
+  const changedWhere: Prisma.LeadWhereInput | null =
+    since && !changedOnly
+      ? { AND: [buildLeadWhere(spNoChanged), changedSinceWhere(since)] }
+      : null;
 
   try {
     const [leads, total, totalUrgent, totalChanged] = await Promise.all([
@@ -82,7 +90,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       total,
       totalUrgent,
-      totalChanged,
+      totalChanged: changedOnly ? total : totalChanged,
       count: leads.length,
       leads: leads.map(({ dupes, ...l }) => ({ ...l, related: dupes })),
     });

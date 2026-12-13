@@ -1,4 +1,4 @@
-// GET    /api/leads/:id        — ליד בודד + הערות
+// GET    /api/leads/:id        — ליד בודד + הערות + היסטוריה (קריאה בלבד; צפייה נרשמת ב-POST /view)
 // PATCH  /api/leads/:id        — עדכון status / assignee
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -33,17 +33,6 @@ export async function GET(
       },
     });
     if (!lead) return NextResponse.json({ error: "not found" }, { status: 404 });
-
-    // רישום צפייה ע"י משתמש — מעדכן את מועד הצפייה האחרון (נצפה).
-    try {
-      await prisma.lead.update({
-        where: { id },
-        data: { lastViewedAt: new Date() },
-      });
-      lead.lastViewedAt = new Date();
-    } catch {
-      // כשל ברישום הצפייה לא אמור להפיל את הצגת הליד.
-    }
 
     return NextResponse.json({ lead });
   } catch (error) {

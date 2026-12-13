@@ -3,7 +3,7 @@
 // אבטחה: header `Authorization: Bearer <CRON_SECRET>` (חובה בייצור).
 import { NextRequest, NextResponse } from "next/server";
 import { CONNECTORS, getConnector } from "@/lib/connectors";
-import { runConnectors } from "@/lib/ingest";
+import { pruneOldRecords, runConnectors } from "@/lib/ingest";
 import { runCrossSourceDedup } from "@/lib/dedup";
 import { checkCronAuth } from "@/lib/cronAuth";
 import type { Source } from "@/lib/domain";
@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
 
   const results = await runConnectors(connectors);
   const dedup = await runCrossSourceDedup();
+  const pruned = await pruneOldRecords().catch(() => null);
 
-  return NextResponse.json({ ok: true, results, dedup });
+  return NextResponse.json({ ok: true, results, dedup, pruned });
 }

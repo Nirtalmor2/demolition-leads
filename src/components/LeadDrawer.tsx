@@ -188,6 +188,8 @@ export function LeadDrawer({
         setLead(d.lead);
         setNotes(d.lead.notes ?? []);
         setAssignee(d.lead.assignee ?? "");
+        // רישום צפייה (השרת כותב לכל היותר פעם בשעה)
+        fetch(`/api/leads/${leadId}/view`, { method: "POST" }).catch(() => {});
       });
     return () => {
       alive = false;

@@ -96,6 +96,9 @@ const STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "LoginEvent_createdAt_idx" ON "LoginEvent"("createdAt")`,
   `CREATE INDEX IF NOT EXISTS "LoginEvent_ip_createdAt_idx" ON "LoginEvent"("ip", "createdAt")`,
   `ALTER TABLE "LeadEvent" ADD COLUMN IF NOT EXISTS "actor" TEXT`,
+  // rawData רזה: בלי גאומטריה ושדות פנימיים (prisma/migrations/3_slim_raw_data). אידמפוטנטי.
+  `UPDATE "Lead" SET "rawData" = ("rawData"::jsonb - '__geometry' - '__fields' - '__city' - 'Shape__Area' - 'Shape__Length')::text
+   WHERE "rawData" LIKE '%"\\_\\_geometry"%' OR "rawData" LIKE '%"\\_\\_fields"%'`,
 ];
 
 // ה-FK בנפרד — Postgres לא תומך ב-IF NOT EXISTS ל-ADD CONSTRAINT, לכן עוטפים ב-DO.
