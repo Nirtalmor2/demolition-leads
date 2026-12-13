@@ -6,7 +6,6 @@ import { FilterBar, EMPTY_FILTERS, ViewTabs, type Filters } from "./FilterBar";
 import { LeadsTable } from "./LeadsTable";
 import { KanbanBoard } from "./KanbanBoard";
 import { LeadDrawer } from "./LeadDrawer";
-import { RefreshIcon } from "./icons";
 import { useVisitSince, fmtDateTime } from "./changes";
 import { IngestStatusBadge } from "./IngestStatusBadge";
 import { UserMenu } from "./UserMenu";
@@ -311,14 +310,6 @@ export function CrmApp() {
                 </span>
                 {view !== "table" && <ScoreGuideButton />}
                 <UserMenu name={userName} />
-                <button
-                  onClick={reload}
-                  className="pressable flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-white/20 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
-                  aria-label="רענון הרשימה"
-                  title="רענון הרשימה"
-                >
-                  <RefreshIcon aria-hidden className={loading ? "animate-spin" : ""} />
-                </button>
               </div>
             </div>
           </header>
