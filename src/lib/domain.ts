@@ -14,8 +14,9 @@ export type Source = (typeof SOURCES)[number];
  * מקורות שהופסקו: לא נמשכים יותר. לידים שלא עבדו עליהם נמחקים בריצת ה-ingest
  * (retireSources); לידים שעבדו עליהם נשארים, ולכן המקור נשאר ב-SOURCES (תוויות, ולידציה).
  * iplan: כמחצית מהלידים כפילות של התחדשות עירונית, והשאר תכניות שנים לפני הריסה.
+ * התחדשות עירונית: מתחמים שנים לפני הריסה; ההריסה בפועל מגיעה דרך בקשות ההריסה.
  */
-export const RETIRED_SOURCES: readonly Source[] = ["IPLAN_PLAN"];
+export const RETIRED_SOURCES: readonly Source[] = ["IPLAN_PLAN", "URBAN_RENEWAL"];
 export const ACTIVE_SOURCES: readonly Source[] = SOURCES.filter(
   (s) => !RETIRED_SOURCES.includes(s)
 );

@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const denied = checkCronAuth(req);
   if (denied) return denied;
 
-  // ?source=URBAN_RENEWAL להרצת מקור בודד (debug)
+  // ?source=DEMOLITION_PERMIT להרצת מקור בודד (debug)
   const sourceParam = req.nextUrl.searchParams.get("source") as Source | null;
   const connectors = sourceParam
     ? [getConnector(sourceParam)].filter(Boolean as unknown as <T>(x: T) => x is NonNullable<T>)
