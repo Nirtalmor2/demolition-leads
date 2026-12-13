@@ -83,6 +83,38 @@ export function scoreLead(stage: Stage, units?: number | null): number {
   return Math.min(100, base + bonus);
 }
 
+// סטטוסים במקור שאומרים שההריסה כבר מאחורינו (הבניין נבנה/הושלם) — לא ליד.
+export const DONE_PERMIT_RE = /^(בבניה|קיימת לפחות תעודת גמר)/;
+// סוגי צווי מבנה מסוכן — לפי עד כמה הם קרובים להריסה בפועל.
+const DANGER_WEAK_RE = /אטימה|קירות תומכים|נכס עירוני|סעיף 9/;
+const DANGER_DEMOLISH_RE = /הריס/;
+const DANGER_IMMEDIATE_RE = /צו 7/;
+
+/**
+ * ציון סופי לליד: בסיס לפי שלב + יח"ד, מתוקן לפי הסטטוס במקור.
+ * דוגמה: "צו 7 - הריסה מיידית" (95) ≠ "צו 3 - בדיקת מהנדס פרטי" (70).
+ */
+export function scoreFor(lead: {
+  source: string;
+  stage: Stage;
+  units?: number | null;
+  sourceStatus?: string | null;
+}): number {
+  const base = scoreLead(lead.stage, lead.units);
+  const st = lead.sourceStatus ?? "";
+  let score = base;
+  if (lead.source === "DANGEROUS_BUILDING") {
+    if (DANGER_WEAK_RE.test(st)) score = 55;
+    else if (DANGER_DEMOLISH_RE.test(st)) score = 95;
+    else if (DANGER_IMMEDIATE_RE.test(st)) score = 85;
+    else score = 70; // צו/הודעה לפי סעיף 3 — בדיקה וחיזוק, לא בהכרח הריסה
+  } else if (lead.source === "DEMOLITION_PERMIT") {
+    if (DONE_PERMIT_RE.test(st)) score = 10;
+    else if (/^קיים היתר/.test(st)) score = Math.min(100, base + 5);
+  }
+  return Math.max(0, Math.min(100, score));
+}
+
 // סכמת ליד מנורמל שכל connector מחזיר (לפני upsert).
 export const NormalizedLeadSchema = z.object({
   source: z.enum(SOURCES),

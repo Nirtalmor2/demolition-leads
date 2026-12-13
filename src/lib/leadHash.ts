@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import {
   expectedMonthsForStage,
-  scoreLead,
+  scoreFor,
   type NormalizedLead,
 } from "@/lib/domain";
 
@@ -48,7 +48,7 @@ export function contentHashOf(lead: NormalizedLead): string {
     lead.units ?? null,
     lead.sourceStatus ?? null,
     // ערכים נגזרים: שינוי בנוסחת הניקוד/הצפי מתעדכן אוטומטית בריצה הבאה (בלי אירועים)
-    scoreLead(lead.stage, lead.units),
+    scoreFor(lead),
     expectedMonthsForStage(lead.stage),
     stableRaw,
   ]);

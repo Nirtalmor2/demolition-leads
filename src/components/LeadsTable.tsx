@@ -139,6 +139,7 @@ function LeadsTableImpl({
     if (since) sp.set("since", since.toISOString());
     if (filters.changed) sp.set("changed", "1");
     if (filters.view !== "all") sp.set("view", filters.view);
+    if (filters.showAll) sp.set("all", "1");
     if (filters.source) sp.set("source", filters.source);
     if (filters.city) sp.set("city", filters.city);
     if (filters.status) sp.set("status", filters.status);

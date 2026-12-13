@@ -2,7 +2,7 @@
 // פעיל רק אם הוגדרו RESEND_API_KEY ו-DIGEST_TO (נמענים מופרדים בפסיק). אין שינויים → אין מייל.
 import { prisma } from "@/lib/db";
 import { SOURCE_LABELS, STAGE_LABELS, type Source, type Stage } from "@/lib/domain";
-import { HOT_SOURCES } from "@/lib/leadQuery";
+import { relevantWhere } from "@/lib/leadQuery";
 
 const MAX_ITEMS = 15;
 const EVENT_TYPES = ["CREATED", "STAGE_CHANGED", "STATUS_CHANGED", "RETURNED"];
@@ -47,7 +47,8 @@ export async function collectDigest(since: Date): Promise<DigestItem[]> {
     where: {
       createdAt: { gte: since },
       type: { in: EVENT_TYPES },
-      lead: { OR: [{ source: { in: HOT_SOURCES } }, { score: { gte: 60 } }] },
+      // רק לידים רלוונטיים בדחיפות 70+ (לא בנייה שהסתיימה, לא תכנון ראשוני)
+      lead: { AND: [relevantWhere(), { score: { gte: 70 } }] },
     },
     orderBy: { createdAt: "desc" },
     take: 300,

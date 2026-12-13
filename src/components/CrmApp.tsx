@@ -42,6 +42,7 @@ function buildQuery(
   if (since) sp.set("since", since.toISOString());
   if (f.changed) sp.set("changed", "1");
   if (f.view !== "all") sp.set("view", f.view);
+  if (f.showAll) sp.set("all", "1");
   if (f.source) sp.set("source", f.source);
   if (f.city) sp.set("city", f.city);
   if (f.status) sp.set("status", f.status);

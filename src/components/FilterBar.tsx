@@ -23,6 +23,8 @@ export interface Filters {
   dir: string;
   /** רק לידים חדשים או שהשתנו מאז הביקור הקודם */
   changed: boolean;
+  /** מציג גם לידים שהוסתרו כלא רלוונטיים (נגמרו, תכנון ראשוני, הוסרו מהמקור) */
+  showAll: boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -36,6 +38,7 @@ export const EMPTY_FILTERS: Filters = {
   sort: "lastChangedAt",
   dir: "desc",
   changed: false,
+  showAll: false,
 };
 
 export function FilterBar({
@@ -48,7 +51,7 @@ export function FilterBar({
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
   // במובייל הסינון מקופל כברירת מחדל — הוא תופס מסך שלם
   const [open, setOpen] = useState(false);
-  const activeCount = [filters.changed, filters.source, filters.city, filters.status, filters.minScore, filters.q].filter(Boolean).length;
+  const activeCount = [filters.changed, filters.showAll, filters.source, filters.city, filters.status, filters.minScore, filters.q].filter(Boolean).length;
 
   return (
     <>
@@ -155,7 +158,21 @@ export function FilterBar({
         רק חדשים / שהשתנו
       </label>
 
+      <label
+        className="col-span-2 flex h-9 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 text-sm text-white/60 transition-colors hover:bg-white/10 sm:col-span-1"
+        title="כולל היתרים שהבנייה בהם כבר התחילה/הסתיימה, פרויקטים בתכנון ראשוני, לידים שהוסרו מהמקור ולידים שסומנו 'אבד' / 'לא רלוונטי'"
+      >
+        <input
+          type="checkbox"
+          checked={filters.showAll}
+          onChange={(e) => set({ showAll: e.target.checked })}
+          className="h-4 w-4 cursor-pointer accent-[var(--dashboard-accent)]"
+        />
+        הצג גם לא רלוונטיים
+      </label>
+
       {(filters.changed ||
+        filters.showAll ||
         filters.source ||
         filters.city ||
         filters.status ||
@@ -184,7 +201,7 @@ const VIEW_TABS: { id: LeadView; label: string; hint: string }[] = [
   {
     id: "hot",
     label: "חם עכשיו",
-    hint: "בקשות הריסה, מבנים מסוכנים, וכל ליד שנוסף או השתנה ב-14 הימים האחרונים",
+    hint: "דחיפות 85+ (היתר הריסה פעיל, צו הריסה), וכל ליד שנוסף או השתנה ב-14 הימים האחרונים",
   },
   { id: "all", label: "הכל", hint: "כל הלידים מכל המקורות" },
   { id: "mine", label: "שלי", hint: "לידים שמוקצים לך" },

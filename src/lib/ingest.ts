@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 import {
   NormalizedLeadSchema,
   expectedMonthsForStage,
-  scoreLead,
+  scoreFor,
   type NormalizedLead,
 } from "@/lib/domain";
 import type { Connector } from "@/lib/connectors/types";
@@ -66,7 +66,7 @@ function leadData(lead: NormalizedLead, hash: string) {
     stage: lead.stage,
     units: lead.units ?? null,
     expectedMonths: expectedMonthsForStage(lead.stage),
-    score: scoreLead(lead.stage, lead.units),
+    score: scoreFor(lead),
     sourceStatus: lead.sourceStatus ?? null,
     contentHash: hash,
     rawData: JSON.stringify(storedRaw(lead)),

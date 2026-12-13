@@ -27,18 +27,55 @@ export function parseSince(v: string | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** מקורות "חמים": הריסה ודאית/קרובה. */
+/** מקורות "חמים": הריסה ודאית/קרובה (משמש את המייל היומי). */
 export const HOT_SOURCES = ["DEMOLITION_PERMIT", "DANGEROUS_BUILDING"];
-/** "חם עכשיו": מקור חם, או ליד חדש/שהשתנה ב-14 הימים האחרונים. */
+/** סף "דחוף" — היתר הריסה פעיל, צו הריסה/צו 7. */
+export const HOT_SCORE = 85;
+/** "חם עכשיו": דחיפות 85+, או ליד חדש/שהשתנה ב-14 הימים האחרונים. */
 export const HOT_WINDOW_DAYS = 14;
 
 export function hotWhere(now = Date.now()): Prisma.LeadWhereInput {
   const since = new Date(now - HOT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
   return {
     OR: [
-      { source: { in: HOT_SOURCES } },
+      { score: { gte: HOT_SCORE } },
       { firstSeenAt: { gte: since } },
       { lastChangedAt: { gte: since } },
+    ],
+  };
+}
+
+/** ליד שמישהו כבר עבד עליו — תמיד נשאר גלוי (גם אם הפך "לא רלוונטי" לפי הכללים). */
+const WORKED: Prisma.LeadWhereInput = {
+  OR: [{ status: { notIn: ["NEW"] } }, { assignee: { not: null } }, { notes: { some: {} } }],
+};
+
+/**
+ * "רלוונטי" — ברירת המחדל בכל התצוגות. מסתיר:
+ *  - לידים שסומנו ידנית "אבד" / "לא רלוונטי"
+ *  - לידים שנעלמו מהמקור (אלא אם עבדו עליהם)
+ *  - היתרי הריסה של בניין שכבר בבנייה / קיבל תעודת גמר (ההריסה מאחורינו)
+ *  - פרויקטים בשלב תכנון ראשוני (שנים לפני הריסה)
+ *  - מסמכי מדיניות (לא תכנית)
+ */
+export function relevantWhere(): Prisma.LeadWhereInput {
+  return {
+    AND: [
+      { status: { notIn: ["LOST", "IRRELEVANT"] } },
+      {
+        OR: [
+          WORKED,
+          {
+            missingSince: null,
+            stage: { not: "PLANNING" },
+            NOT: [
+              { source: "DEMOLITION_PERMIT", sourceStatus: { startsWith: "בבניה" } },
+              { source: "DEMOLITION_PERMIT", sourceStatus: { startsWith: "קיימת לפחות תעודת גמר" } },
+              { sourceStatus: "מסמך מדיניות" },
+            ],
+          },
+        ],
+      },
     ],
   };
 }
@@ -55,6 +92,7 @@ export function buildLeadWhere(
   const since = parseSince(sp.get("since"));
   const changedOnly = sp.get("changed") === "1";
   const view = sp.get("view"); // hot | mine | (all)
+  const showAll = sp.get("all") === "1"; // "הצג גם לא רלוונטיים"
 
   const and: Prisma.LeadWhereInput[] = [{ dupeOfId: null }];
   if (source) and.push({ source });
@@ -72,6 +110,8 @@ export function buildLeadWhere(
     });
   }
   if (changedOnly && since) and.push(changedSinceWhere(since));
+  // סינון לפי סטטוס מפורש (למשל "לא רלוונטי") גובר על ברירת המחדל
+  if (!showAll && !status) and.push(relevantWhere());
   if (view === "hot") and.push(hotWhere());
   if (view === "mine") {
     // "שלי" = מוקצה למשתמש המחובר (לפי השם בכניסה). בלי session — אין תוצאות.

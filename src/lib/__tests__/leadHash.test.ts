@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contentHashOf, storedRaw } from "@/lib/leadHash";
-import { scoreLead } from "@/lib/domain";
+import { scoreFor, scoreLead } from "@/lib/domain";
 import type { NormalizedLead } from "@/lib/domain";
 
 const base: NormalizedLead = {
@@ -70,5 +70,31 @@ describe("scoreLead", () => {
     expect(scoreLead("PLANNING")).toBe(20);
     expect(scoreLead("APPROVED", 150)).toBe(65);
     expect(scoreLead("DANGEROUS_DECLARED", 1000)).toBe(100);
+  });
+});
+
+describe("scoreFor (status-aware urgency)", () => {
+  const d = (sourceStatus: string) =>
+    scoreFor({ source: "DANGEROUS_BUILDING", stage: "DANGEROUS_DECLARED", sourceStatus });
+  const p = (sourceStatus: string) =>
+    scoreFor({ source: "DEMOLITION_PERMIT", stage: "DEMOLITION_PERMIT", sourceStatus, units: 30 });
+
+  it("ranks dangerous-building orders by how close they are to demolition", () => {
+    expect(d("צו 7 - הריסה מיידית")).toBe(95);
+    expect(d("הודעה לפי סעיף 4 - הריסה")).toBe(95);
+    expect(d("צו 7 - פינוי מיידי")).toBe(85);
+    expect(d("צו 3 - בדיקת מהנדס פרטי")).toBe(70);
+    expect(d("הודעה לפי 3 קירות תומכים")).toBe(55);
+    expect(d("הודעה לפי סעיף 4 - אטימה")).toBe(55);
+  });
+
+  it("drops permits whose building is already under construction or finished", () => {
+    expect(p("בבניה · היתר 20240334")).toBe(10);
+    expect(p("קיימת לפחות תעודת גמר אחת · היתר 1")).toBe(10);
+    expect(p("קיים היתר · היתר 1")).toBeGreaterThan(p("בתהליך היתר"));
+  });
+
+  it("leaves other sources on the stage-based score", () => {
+    expect(scoreFor({ source: "IPLAN_PLAN", stage: "APPROVED", units: 150 })).toBe(scoreLead("APPROVED", 150));
   });
 });
