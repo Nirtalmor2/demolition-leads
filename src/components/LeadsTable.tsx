@@ -4,7 +4,7 @@ import type { LeadDTO } from "@/lib/types";
 import type { Filters } from "./FilterBar";
 import { ScoreBadge, SourceBadge, StageBadge, STATUS_LABELS } from "./ui";
 import { SortIcon, PinIcon } from "./icons";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, SearchX } from "lucide-react";
 import { ChangeBadges, RelatedSources } from "./changes";
 
 const PAGE_SIZES = [25, 50, 100];
@@ -29,27 +29,70 @@ function SortHeader({
   onSort: (f: string) => void;
   className?: string;
 }) {
-  const active = field && filters.sort === field;
+  const active = Boolean(field && filters.sort === field);
+  const th = `sticky top-0 z-10 whitespace-nowrap bg-dashboard-card px-3 py-2.5 text-right text-xs font-semibold text-white/55 shadow-[inset_0_-1px_0_rgb(255_255_255/0.1)] ${className}`;
+  if (!field) return <th scope="col" className={th}>{label}</th>;
   return (
     <th
-      className={`sticky top-0 z-10 whitespace-nowrap bg-dashboard-card px-3 py-2.5 text-right text-xs font-semibold text-white/50 ${
-        field ? "cursor-pointer select-none hover:text-white/80" : ""
-      } ${className}`}
-      onClick={field ? () => onSort(field) : undefined}
+      scope="col"
+      className={th}
+      aria-sort={active ? (filters.dir === "asc" ? "ascending" : "descending") : "none"}
     >
-      <span className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className={`inline-flex cursor-pointer items-center gap-1 rounded transition-colors hover:text-white ${
+          active ? "text-white" : ""
+        }`}
+      >
         {label}
-        {field && (
-          <SortIcon
-            width={12}
-            height={12}
-            className={
-              active ? "text-[var(--dashboard-accent)]" : "text-white/30"
-            }
-          />
-        )}
-      </span>
+        <SortIcon
+          width={12}
+          height={12}
+          aria-hidden
+          className={active ? "text-[var(--dashboard-accent)]" : "text-white/30"}
+        />
+      </button>
     </th>
+  );
+}
+
+/** כרטיס ליד למסכים צרים (במקום שורת טבלה רחבה). */
+function LeadCard({
+  lead: l,
+  since,
+  selected,
+  onSelect,
+}: {
+  lead: LeadDTO;
+  since: Date | null;
+  selected: boolean;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(l.id)}
+        aria-current={selected || undefined}
+        className={`pressable flex w-full flex-col gap-2 border-b border-white/5 px-4 py-3 text-right ${
+          selected ? "bg-[var(--dashboard-accent)]/10" : "hover:bg-white/[0.04]"
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <span className="line-clamp-2 min-w-0 text-sm font-medium leading-snug text-white">
+            {l.title}
+          </span>
+          <ScoreBadge score={l.score} />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/50">
+          <SourceBadge source={l.source} />
+          <StageBadge stage={l.stage} />
+          {l.city && <span>{l.city}</span>}
+          <ChangeBadges lead={l} since={since} />
+        </div>
+      </button>
+    </li>
   );
 }
 
@@ -65,6 +108,8 @@ function LeadsTableImpl({
   onPageChange,
   onPageSizeChange,
   since,
+  selectedId = null,
+  loading = false,
 }: {
   leads: LeadDTO[];
   filters: Filters;
@@ -77,6 +122,8 @@ function LeadsTableImpl({
   onPageChange: (p: number) => void;
   onPageSizeChange: (sz: number) => void;
   since: Date | null;
+  selectedId?: string | null;
+  loading?: boolean;
 }) {
   const onSort = (field: string) => {
     const dir =
@@ -91,6 +138,7 @@ function LeadsTableImpl({
     const sp = new URLSearchParams();
     if (since) sp.set("since", since.toISOString());
     if (filters.changed) sp.set("changed", "1");
+    if (filters.view !== "all") sp.set("view", filters.view);
     if (filters.source) sp.set("source", filters.source);
     if (filters.city) sp.set("city", filters.city);
     if (filters.status) sp.set("status", filters.status);
@@ -102,29 +150,37 @@ function LeadsTableImpl({
   })();
 
   return (
-    <div className="flex h-full flex-col">
+    <div className={`flex h-full flex-col transition-opacity duration-150 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
       {/* Export toolbar */}
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => window.open(exportUrl, "_blank")}
-            className="flex cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-            aria-label="הורד לאקסל"
-            title="הורד לאקסל"
+          <a
+            href={exportUrl}
+            download
+            className="pressable flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10 hover:text-white"
           >
-            <img src="/excel.jpg" alt="Excel" className="h-5 w-5 mix-blend-multiply brightness-150" />
+            <FileSpreadsheet className="h-4 w-4 text-status-passed" aria-hidden />
             ייצוא לאקסל
-          </button>
-          <span className="text-xs text-white/30">
+          </a>
+          <span className="text-xs tabular-nums text-white/40">
             {total.toLocaleString("he-IL")} רשומות
           </span>
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      {/* מובייל: כרטיסים */}
+      <ul className="md:hidden">
+        {leads.map((l) => (
+          <LeadCard key={l.id} lead={l} since={since} selected={l.id === selectedId} onSelect={onSelect} />
+        ))}
+      </ul>
+
+      {/* דסקטופ: טבלה עם כותרת דביקה (גלילה פנימית) */}
+      <div className="hidden max-h-[calc(100vh-15rem)] min-h-[20rem] flex-1 overflow-auto overscroll-contain md:block">
         <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">רשימת לידים. Enter על שורה פותח את פרטי הליד.</caption>
           <thead>
-            <tr className="border-b border-white/10">
+            <tr>
               <SortHeader label="כותרת" filters={filters} onSort={onSort} />
               <SortHeader label="מקור" filters={filters} onSort={onSort} />
               <SortHeader
@@ -168,7 +224,19 @@ function LeadsTableImpl({
               <tr
                 key={l.id}
                 onClick={() => onSelect(l.id)}
-                className="cursor-pointer border-b border-white/5 transition-colors hover:bg-white/[0.04]"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelect(l.id);
+                  }
+                }}
+                tabIndex={0}
+                aria-selected={l.id === selectedId}
+                className={`cursor-pointer border-b border-white/5 outline-none transition-colors focus-visible:bg-white/[0.06] focus-visible:shadow-[inset_-3px_0_0_var(--dashboard-accent)] ${
+                  l.id === selectedId
+                    ? "bg-[var(--dashboard-accent)]/10 shadow-[inset_-3px_0_0_var(--dashboard-accent)]"
+                    : "hover:bg-white/[0.04]"
+                }`}
               >
                 <td className="max-w-xs px-3 py-2 font-medium text-white">
                   <div className="flex items-center gap-1.5">
@@ -177,9 +245,10 @@ function LeadsTableImpl({
                         width={13}
                         height={13}
                         className="shrink-0 text-white/30"
+                        aria-label="יש מיקום על המפה"
                       />
                     )}
-                    <span className="truncate">{l.title}</span>
+                    <span className="truncate" title={l.title}>{l.title}</span>
                     <ChangeBadges lead={l} since={since} />
                   </div>
                 </td>
@@ -189,7 +258,7 @@ function LeadsTableImpl({
                     <RelatedSources related={l.related} />
                   </div>
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-white/50">
+                <td className="max-w-[9rem] truncate whitespace-nowrap px-3 py-2 text-white/55" title={l.city ?? undefined}>
                   {l.city ?? "—"}
                 </td>
                 <td className="px-3 py-2">
@@ -205,49 +274,52 @@ function LeadsTableImpl({
                 <td className="px-3 py-2">
                   <ScoreBadge score={l.score} />
                 </td>
-                <td className="px-3 py-2 text-white/50">
-                  {l.units ?? "—"}
+                <td className="px-3 py-2 tabular-nums text-white/55">
+                  {l.units != null ? l.units.toLocaleString("he-IL") : "—"}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-white/50">
                   {STATUS_LABELS[l.status]}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-white/40">
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-white/45">
                   {fmtDate(l.firstSeenAt)}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-white/40">
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-white/45">
                   {l.lastChangedAt ? fmtDate(l.lastChangedAt) : ""}
                 </td>
-                <td className="whitespace-nowrap px-3 py-2 text-white/40">
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums text-white/45">
                   {l.lastViewedAt ? fmtDate(l.lastViewedAt) : ""}
                 </td>
-                <td className="px-3 py-2 text-center text-white/50">
+                <td className="px-3 py-2 text-center tabular-nums text-white/55">
                   {l._count?.notes ? l._count.notes : "—"}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        {leads.length === 0 && (
-          <div className="p-10 text-center text-sm text-white/50">
-            לא נמצאו לידים התואמים את הסינון.
-          </div>
-        )}
       </div>
+      {leads.length === 0 && (
+        <div className="flex flex-col items-center gap-2 p-10 text-center">
+          <SearchX className="h-8 w-8 text-white/25" aria-hidden />
+          <p className="text-sm font-medium text-white/70">אין לידים שמתאימים לסינון</p>
+          <p className="text-xs text-white/40">נסו לשנות את הסינון, או לעבור ללשונית &quot;הכל&quot;.</p>
+        </div>
+      )}
 
       {/* Pagination footer */}
       {total > 0 && (
-        <div className="flex items-center justify-between border-t border-white/10 px-4 py-2.5 text-sm">
+        <nav aria-label="דפדוף" className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2.5 text-sm">
           <div className="flex items-center gap-3 text-white/50">
-            <span>
+            <span className="tabular-nums">
               {from.toLocaleString("he-IL")}–{to.toLocaleString("he-IL")} מתוך{" "}
               {total.toLocaleString("he-IL")}
             </span>
             <div className="flex items-center gap-1.5">
-              <label className="text-xs">הצג:</label>
+              <label htmlFor="page-size" className="text-xs">הצג:</label>
               <select
+                id="page-size"
                 value={pageSize}
                 onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                className="h-7 cursor-pointer rounded border border-white/10 bg-white/5 px-1.5 text-xs text-white outline-none"
+                className="h-7 cursor-pointer rounded border border-white/10 bg-white/5 px-1.5 text-xs text-white"
               >
                 {PAGE_SIZES.map((s) => (
                   <option key={s} value={s}>
@@ -263,7 +335,7 @@ function LeadsTableImpl({
               onClick={() => onPageChange(page - 1)}
               disabled={page === 0}
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-white/10 text-white/50 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-              aria-label="הקודם"
+              aria-label="העמוד הקודם"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -279,7 +351,9 @@ function LeadsTableImpl({
                   <button
                     key={i}
                     onClick={() => onPageChange(i)}
-                    className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded text-xs transition-colors ${
+                    aria-label={`עמוד ${i + 1}`}
+                    aria-current={i === page ? "page" : undefined}
+                    className={`pressable hidden h-8 w-8 tabular-nums sm:flex cursor-pointer items-center justify-center rounded text-xs transition-colors ${
                       i === page
                         ? "bg-[var(--dashboard-accent)] text-white"
                         : "text-white/50 hover:bg-white/10 hover:text-white"
@@ -296,7 +370,7 @@ function LeadsTableImpl({
                 return (
                   <span
                     key={i}
-                    className="flex h-8 w-8 items-center justify-center text-xs text-white/30"
+                    className="hidden h-8 w-8 items-center justify-center text-xs text-white/30 sm:flex"
                   >
                     …
                   </span>
@@ -309,12 +383,12 @@ function LeadsTableImpl({
               onClick={() => onPageChange(page + 1)}
               disabled={page >= totalPages - 1}
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-white/10 text-white/50 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
-              aria-label="הבא"
+              aria-label="העמוד הבא"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
           </div>
-        </div>
+        </nav>
       )}
     </div>
   );

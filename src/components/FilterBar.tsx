@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { Field, Select } from "./ui";
 import { SearchIcon } from "./icons";
 import {
@@ -45,21 +46,52 @@ export function FilterBar({
   onChange: (next: Filters) => void;
 }) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
+  // במובייל הסינון מקופל כברירת מחדל — הוא תופס מסך שלם
+  const [open, setOpen] = useState(false);
+  const activeCount = [filters.changed, filters.source, filters.city, filters.status, filters.minScore, filters.q].filter(Boolean).length;
 
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-white/10 bg-dashboard-card px-4 py-3 mb-4 animate-fade-in">
+    <>
+    <button
+      type="button"
+      onClick={() => setOpen((o) => !o)}
+      aria-expanded={open}
+      aria-controls="lead-filters"
+      className="pressable mb-3 flex h-10 w-full items-center justify-between rounded-xl border border-white/10 bg-dashboard-card px-4 text-sm text-white/80 sm:hidden"
+    >
+      <span className="inline-flex items-center gap-2">
+        <SearchIcon aria-hidden className="text-white/50" />
+        סינון וחיפוש
+        {activeCount > 0 && (
+          <span className="rounded-full bg-[var(--dashboard-accent)]/25 px-2 py-0.5 text-xs tabular-nums text-white">
+            {activeCount}
+          </span>
+        )}
+      </span>
+      <span aria-hidden className={`text-white/40 transition-transform duration-200 ${open ? "rotate-180" : ""}`}>⌄</span>
+    </button>
+    <search
+      id="lead-filters"
+      aria-label="סינון לידים"
+      className={`mb-4 ${open ? "grid" : "hidden"} grid-cols-2 items-end gap-3 rounded-xl border border-white/10 bg-dashboard-card px-3 py-3 animate-fade-in sm:flex sm:flex-wrap sm:px-4`}
+    >
+      <div className="col-span-2 sm:col-span-1">
       <Field label="חיפוש חופשי">
         <div className="relative">
-          <SearchIcon className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-white/40" />
+          <SearchIcon aria-hidden className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-white/40" />
           <input
             type="search"
+            name="q"
+            autoComplete="off"
+            spellCheck={false}
             value={filters.q}
             onChange={(e) => set({ q: e.target.value })}
             placeholder="כותרת, כתובת, גוש/חלקה…"
-            className="h-9 w-56 rounded-md border border-white/10 bg-white/5 pr-8 pl-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
+            className="h-9 w-full rounded-md sm:w-56 border border-white/10 bg-white/5 pr-8 pl-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
           />
         </div>
       </Field>
+      </div>
 
       <Field label="מקור">
         <Select
@@ -77,10 +109,12 @@ export function FilterBar({
 
       <Field label="עיר">
         <input
+          name="city"
+          autoComplete="off"
           value={filters.city}
           onChange={(e) => set({ city: e.target.value })}
-          placeholder="כל הערים"
-          className="h-9 w-36 rounded-md border border-white/10 bg-white/5 px-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
+          placeholder="למשל: חולון…"
+          className="h-9 w-full rounded-md sm:w-36 border border-white/10 bg-white/5 px-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
         />
       </Field>
 
@@ -111,7 +145,7 @@ export function FilterBar({
         </Select>
       </Field>
 
-      <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 text-sm text-white/80 transition-colors hover:bg-white/10">
+      <label className="col-span-2 flex h-9 cursor-pointer items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 text-sm text-white/80 transition-colors hover:bg-white/10 sm:col-span-1">
         <input
           type="checkbox"
           checked={filters.changed}
@@ -136,12 +170,13 @@ export function FilterBar({
               dir: filters.dir,
             })
           }
-          className="h-9 cursor-pointer rounded-md px-3 text-sm font-medium text-[var(--dashboard-accent)] transition-colors hover:bg-white/5"
+          className="pressable col-span-2 h-9 cursor-pointer rounded-md px-3 text-sm font-medium text-[var(--dashboard-accent)] hover:bg-white/5 sm:col-span-1"
         >
           נקה סינון
         </button>
       )}
-    </div>
+    </search>
+    </>
   );
 }
 
@@ -172,7 +207,7 @@ export function ViewTabs({
           aria-selected={value === t.id}
           title={t.hint}
           onClick={() => onChange(t.id)}
-          className={`cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+          className={`pressable cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium sm:px-4 ${
             value === t.id
               ? "bg-[var(--dashboard-accent)]/25 text-white"
               : "text-white/50 hover:text-white"

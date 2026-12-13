@@ -35,6 +35,23 @@
   --color-status-failed: var(--status-failed);
   --color-status-warning: var(--status-warning);
   --color-status-info: var(--status-info);
+
+  /* סמנטי — דחיפות (סקאלה רציפה: אדום → כתום → צהוב → כחול → אפור) */
+  --color-urgency-critical: var(--urgency-critical);
+  --color-urgency-high: var(--urgency-high);
+  --color-urgency-medium: var(--urgency-medium);
+  --color-urgency-low: var(--urgency-low);
+  --color-urgency-none: var(--urgency-none);
+
+  /* סמנטי — מקורות (קטגוריאלי; לא חופף לסקאלת הדחיפות בגוון) */
+  --color-source-renewal: var(--source-renewal);
+  --color-source-dangerous: var(--source-dangerous);
+  --color-source-iplan: var(--source-iplan);
+  --color-source-permit: var(--source-permit);
+  --color-neutral-tag: var(--neutral-tag);
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root {
@@ -66,6 +83,23 @@
   --status-failed: #f56565;
   --status-warning: #ecc94b;
   --status-info: #4299e1;
+
+  /* שכבת primitive → semantic: צבעי דחיפות ומקור (אסור hex ברכיבים) */
+  --urgency-critical: #f87171;
+  --urgency-high: #fb923c;
+  --urgency-medium: #facc15;
+  --urgency-low: #60a5fa;
+  --urgency-none: #94a3b8;
+
+  --source-renewal: #a5b4fc;
+  --source-dangerous: #fda4af;
+  --source-iplan: #5eead4;
+  --source-permit: #fdba74;
+  --neutral-tag: #94a3b8;
+
+  /* גרדיאנט הסרגל */
+  --sidebar-from: var(--primary-color);
+  --sidebar-to: #0f1a30;
 }
 
 @layer base {
@@ -77,6 +111,19 @@
   html {
     direction: rtl;
     scroll-behavior: smooth;
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 
   body {
@@ -159,11 +206,47 @@
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.3s ease-out;
+  animation: fadeIn 220ms var(--ease-out-strong);
 }
 
 .animate-slide-in {
-  animation: slideIn 0.3s ease-out;
+  animation: slideIn 260ms var(--ease-drawer);
+}
+
+/* משוב לחיצה — כל מה שנלחץ "מקשיב" */
+.pressable {
+  transition: transform 140ms var(--ease-out-strong), background-color 150ms ease, color 150ms ease;
+}
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* שלד טעינה */
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+.skeleton {
+  border-radius: 0.375rem;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.04) 25%, rgb(255 255 255 / 0.09) 50%, rgb(255 255 255 / 0.04) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* כניסת מגירה כ-overlay במסכים צרים */
+@keyframes sheetIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.animate-sheet-in {
+  animation: sheetIn 280ms var(--ease-drawer);
+}
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-backdrop-in {
+  animation: backdropIn 200ms ease;
 }
 
 .animate-pulse-slow {
@@ -182,9 +265,11 @@
 .card-hover {
   transition: transform 200ms ease-out, box-shadow 200ms ease-out;
 }
-.card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+@media (hover: hover) and (pointer: fine) {
+  .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  }
 }
 
 /* Gradient utilities */
@@ -200,9 +285,17 @@
   background: linear-gradient(135deg, #e53e3e, #f56565);
 }
 
+/* תנועה מופחתת: בלי תזוזה; מעברי צבע/שקיפות נשארים */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .pressable:active:not(:disabled),
+  .card-hover:hover {
+    transform: none;
   }
 }

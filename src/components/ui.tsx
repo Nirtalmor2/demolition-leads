@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode, SelectHTMLAttributes } from "react";
-import { urgencyOf, SOURCE_BADGE } from "@/lib/leadColors";
+import { urgencyOf, SOURCE_BADGE, NEUTRAL_BADGE } from "@/lib/leadColors";
 import {
   SOURCE_LABELS,
   STAGE_LABELS,
@@ -18,7 +18,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${className}`}
     >
       {children}
     </span>
@@ -29,12 +29,12 @@ export function ScoreBadge({ score }: { score: number }) {
   const u = urgencyOf(score);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${u.badge}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ring-1 ring-inset ${u.badge}`}
       title={u.label}
     >
       <span
         className="h-2 w-2 rounded-full"
-        style={{ backgroundColor: u.hex }}
+        style={{ backgroundColor: u.color }}
         aria-hidden
       />
       {score}
@@ -46,7 +46,7 @@ export function SourceBadge({ source }: { source: Source }) {
   return (
     <Badge
       className={
-        SOURCE_BADGE[source] ?? "bg-slate-500/15 text-slate-400 ring-slate-500/30"
+        SOURCE_BADGE[source] ?? NEUTRAL_BADGE
       }
     >
       {SOURCE_LABELS[source] ?? source}
@@ -56,7 +56,7 @@ export function SourceBadge({ source }: { source: Source }) {
 
 export function StageBadge({ stage }: { stage: Stage }) {
   return (
-    <Badge className="bg-slate-500/15 text-slate-400 ring-slate-500/30">
+    <Badge className={NEUTRAL_BADGE}>
       {STAGE_LABELS[stage] ?? stage}
     </Badge>
   );
@@ -86,15 +86,15 @@ export function Select({
   return (
     <select
       {...props}
-      className={`h-9 cursor-pointer rounded-md border border-white/10 bg-white/5 px-2 text-sm text-white outline-none transition-colors focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20 ${className}`}
+      className={`h-9 w-full cursor-pointer rounded-md border border-white/10 bg-dashboard-card px-2 text-sm text-white transition-colors focus-visible:border-[var(--dashboard-accent)] focus-visible:ring-2 focus-visible:ring-[var(--dashboard-accent)]/20 sm:w-auto ${className}`}
     />
   );
 }
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 p-8 text-sm text-white/50">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-[var(--dashboard-accent)]" />
+    <div role="status" className="flex items-center justify-center gap-2 p-8 text-sm text-white/50">
+      <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-[var(--dashboard-accent)]" />
       {label ?? "טוען…"}
     </div>
   );

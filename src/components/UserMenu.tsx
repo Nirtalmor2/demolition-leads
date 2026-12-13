@@ -102,25 +102,28 @@ export function UserMenu({ name }: { name: string | null }) {
   if (!name) return null;
   return (
     <div className="flex items-center gap-1">
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-xs text-white/80">
-        <UserRound className="h-3 w-3" />
-        {name}
+      <span
+        className="inline-flex max-w-[10rem] items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-xs text-white/80"
+        title={`מחובר/ת בשם ${name}`}
+      >
+        <UserRound aria-hidden className="h-3 w-3 shrink-0" />
+        <span className="truncate">{name}</span>
       </span>
       <button
         onClick={() => setShowLogins(true)}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+        className="pressable flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-white/60 hover:bg-white/10 hover:text-white"
         aria-label="כניסות אחרונות"
         title="כניסות אחרונות"
       >
-        <History className="h-4 w-4" />
+        <History aria-hidden className="h-4 w-4" />
       </button>
       <button
         onClick={logout}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+        className="pressable flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-white/60 hover:bg-white/10 hover:text-white"
         aria-label="יציאה"
         title="יציאה"
       >
-        <LogOut className="h-4 w-4" />
+        <LogOut aria-hidden className="h-4 w-4" />
       </button>
       {showLogins && <LoginsDialog onClose={() => setShowLogins(false)} />}
     </div>

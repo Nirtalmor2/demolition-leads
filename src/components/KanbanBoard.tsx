@@ -39,9 +39,13 @@ function Card({
       {...listeners}
       {...attributes}
       onClick={() => onSelect?.(lead.id)}
-      className={`card-hover cursor-grab touch-none rounded-lg border border-white/10 bg-dashboard-card p-2.5 active:cursor-grabbing ${
+      onKeyDown={(e) => {
+        if (e.key === "Enter") onSelect?.(lead.id);
+      }}
+      aria-label={`${lead.title}. גררו לעמודה אחרת לשינוי סטטוס, או Enter לפתיחה`}
+      className={`card-hover cursor-grab touch-none select-none rounded-lg border border-white/10 bg-dashboard-card p-2.5 active:cursor-grabbing ${
         isDragging && !overlay ? "opacity-30" : ""
-      } ${overlay ? "rotate-2 shadow-xl border-white/20" : ""}`}
+      } ${overlay ? "rotate-[1.5deg] scale-[1.02] border-white/25 shadow-2xl" : ""}`}
     >
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <span className="line-clamp-2 text-xs font-medium text-white">
@@ -76,12 +80,12 @@ function Column({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
-    <div className="flex w-72 shrink-0 flex-col">
+    <section aria-label={`${STATUS_LABELS[status]}: ${leads.length} לידים`} className="flex w-[85vw] max-w-72 shrink-0 snap-start flex-col sm:w-72">
       <div className="mb-2 flex items-center justify-between px-1">
         <span className="text-sm font-semibold text-white/80">
           {STATUS_LABELS[status]}
         </span>
-        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium text-white/50">
+        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-medium tabular-nums text-white/55">
           {leads.length}
         </span>
       </div>
@@ -96,8 +100,11 @@ function Column({
         {leads.map((l) => (
           <Card key={l.id} lead={l} onSelect={onSelect} since={since} />
         ))}
+        {leads.length === 0 && (
+          <p className="py-6 text-center text-xs text-white/30">גררו לכאן ליד</p>
+        )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -142,7 +149,10 @@ function KanbanBoardImpl({
       onDragStart={handleStart}
       onDragEnd={handleEnd}
     >
-      <div className="flex h-full gap-3 overflow-x-auto p-4">
+      <p className="px-4 pt-3 text-xs text-white/40">
+        גררו כרטיס בין העמודות כדי לשנות סטטוס. אפשר גם לשנות סטטוס מתוך פרטי הליד.
+      </p>
+      <div className="flex h-full snap-x gap-3 overflow-x-auto overscroll-x-contain p-4">
         {LEAD_STATUSES.map((s) => (
           <Column
             key={s}

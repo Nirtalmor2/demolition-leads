@@ -230,7 +230,7 @@ export function LeadDrawer({
         .then((x) => x?.lead && setLead((prev) => (prev ? { ...prev, events: x.lead.events } : prev)))
         .catch(() => {});
     } catch {
-      setSaveError("השמירה נכשלה — נסו שוב.");
+      setSaveError("השמירה נכשלה. בדקו את החיבור ונסו שוב.");
     }
     setSaving(false);
   };
@@ -296,7 +296,18 @@ export function LeadDrawer({
   };
 
   return (
-    <aside className="flex h-full w-[340px] shrink-0 flex-col overflow-y-auto border-l border-white/10 bg-dashboard-card animate-slide-in lg:w-[400px]">
+    <>
+    {/* רקע כהה רק כשהמגירה צפה מעל התוכן (מסכים צרים) */}
+    <div
+      aria-hidden
+      onClick={onClose}
+      className="fixed inset-0 z-[55] bg-black/50 backdrop-blur-[2px] animate-backdrop-in xl:hidden"
+    />
+    <aside
+      role="dialog"
+      aria-label={lead ? `פרטי ליד: ${lead.title}` : "פרטי ליד"}
+      className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col overflow-y-auto overscroll-contain border-l border-white/10 bg-dashboard-card shadow-2xl animate-sheet-in sm:w-[420px] xl:static xl:z-auto xl:h-auto xl:max-h-[calc(100vh-11rem)] xl:w-[400px] xl:shrink-0 xl:shadow-none xl:animate-slide-in"
+    >
       {loadError ? (
         <div role="alert" className="flex flex-col items-center gap-3 p-8 text-center">
           <p className="text-sm text-red-200">טעינת הליד נכשלה.</p>
@@ -308,7 +319,12 @@ export function LeadDrawer({
           </button>
         </div>
       ) : !lead ? (
-        <div className="p-8 text-center text-sm text-white/50">טוען…</div>
+        <div role="status" aria-label="טוען ליד…" className="flex flex-col gap-3 p-4">
+          <div className="skeleton h-5 w-24" />
+          <div className="skeleton h-6 w-4/5" />
+          <div className="skeleton h-24 w-full" />
+          <div className="skeleton h-40 w-full" />
+        </div>
       ) : (
         <>
           <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-dashboard-card/80 backdrop-blur-sm p-4">
@@ -318,14 +334,16 @@ export function LeadDrawer({
                 <ScoreBadge score={lead.score} />
                 <ChangeBadges lead={lead} since={since} />
               </div>
-              <h2 className="text-base font-bold leading-snug text-white">
+              <h2 className="text-base font-bold leading-snug text-white text-pretty break-words">
                 {lead.title}
               </h2>
             </div>
             <button
               onClick={onClose}
-              className="cursor-pointer rounded-md p-1.5 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
-              aria-label="סגור"
+              autoFocus
+              className="pressable shrink-0 cursor-pointer rounded-md p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+              aria-label="סגירת פרטי הליד (Esc)"
+              title="סגירה (Esc)"
             >
               <CloseIcon />
             </button>
@@ -638,5 +656,6 @@ export function LeadDrawer({
         </>
       )}
     </aside>
+    </>
   );
 }

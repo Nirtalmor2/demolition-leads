@@ -1,53 +1,29 @@
+// צבעי דחיפות ומקור — רק דרך טוקנים סמנטיים מ-globals.css (אין hex ברכיבים).
+
 export interface UrgencyStyle {
-  hex: string;
+  /** צבע ה-dot (CSS var) */
+  color: string;
   badge: string;
   label: string;
 }
 
 export function urgencyOf(score: number): UrgencyStyle {
   if (score >= 85)
-    return {
-      hex: "#f56565",
-      badge:
-        "bg-red-500/15 text-red-400 ring-red-500/30",
-      label: "דחוף מאוד",
-    };
+    return { color: "var(--urgency-critical)", badge: "bg-urgency-critical/15 text-urgency-critical ring-urgency-critical/30", label: "דחוף מאוד" };
   if (score >= 70)
-    return {
-      hex: "#ed8936",
-      badge:
-        "bg-orange-500/15 text-orange-400 ring-orange-500/30",
-      label: "דחוף",
-    };
+    return { color: "var(--urgency-high)", badge: "bg-urgency-high/15 text-urgency-high ring-urgency-high/30", label: "דחוף" };
   if (score >= 55)
-    return {
-      hex: "#ecc94b",
-      badge:
-        "bg-yellow-500/15 text-yellow-400 ring-yellow-500/30",
-      label: "בינוני",
-    };
+    return { color: "var(--urgency-medium)", badge: "bg-urgency-medium/15 text-urgency-medium ring-urgency-medium/30", label: "בינוני" };
   if (score >= 40)
-    return {
-      hex: "#4299e1",
-      badge:
-        "bg-blue-500/15 text-blue-400 ring-blue-500/30",
-      label: "נמוך",
-    };
-  return {
-    hex: "#718096",
-    badge:
-      "bg-slate-500/15 text-slate-400 ring-slate-500/30",
-    label: "ארוך טווח",
-  };
+    return { color: "var(--urgency-low)", badge: "bg-urgency-low/15 text-urgency-low ring-urgency-low/30", label: "נמוך" };
+  return { color: "var(--urgency-none)", badge: "bg-urgency-none/15 text-urgency-none ring-urgency-none/30", label: "ארוך טווח" };
 }
 
+export const NEUTRAL_BADGE = "bg-neutral-tag/10 text-neutral-tag ring-neutral-tag/25";
+
 export const SOURCE_BADGE: Record<string, string> = {
-  URBAN_RENEWAL:
-    "bg-indigo-500/15 text-indigo-400 ring-indigo-500/30",
-  DANGEROUS_BUILDING:
-    "bg-rose-500/15 text-rose-400 ring-rose-500/30",
-  IPLAN_PLAN:
-    "bg-teal-500/15 text-teal-400 ring-teal-500/30",
-  DEMOLITION_PERMIT:
-    "bg-orange-500/15 text-orange-400 ring-orange-500/30",
+  URBAN_RENEWAL: "bg-source-renewal/12 text-source-renewal ring-source-renewal/30",
+  DANGEROUS_BUILDING: "bg-source-dangerous/12 text-source-dangerous ring-source-dangerous/30",
+  IPLAN_PLAN: "bg-source-iplan/12 text-source-iplan ring-source-iplan/30",
+  DEMOLITION_PERMIT: "bg-source-permit/12 text-source-permit ring-source-permit/30",
 };

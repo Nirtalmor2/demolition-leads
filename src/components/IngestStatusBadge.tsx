@@ -21,23 +21,34 @@ export function IngestStatusBadge({ status }: { status: IngestStatusDTO | null }
     : "border-white/[0.12] bg-white/[0.08] text-white/70";
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs backdrop-blur-sm transition-colors hover:bg-white/15 ${tone}`}
+        aria-controls="ingest-status-panel"
+        className={`pressable inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs tabular-nums backdrop-blur-sm hover:bg-white/15 ${tone}`}
         title="מועד המשיכה האחרונה מהמקורות — לחץ לפירוט"
       >
-        {bad ? <AlertTriangle className="h-3 w-3" /> : <DatabaseZap className="h-3 w-3" />}
-        {status.stale
-          ? `הנתונים לא עודכנו מאז ${status.lastIngestAt ? fmtDateTime(status.lastIngestAt) : "—"}`
-          : `עדכון מהמקורות: ${status.lastIngestAt ? fmtDateTime(status.lastIngestAt) : "—"}`}
+        {bad ? <AlertTriangle aria-hidden className="h-3 w-3" /> : <DatabaseZap aria-hidden className="h-3 w-3" />}
+        <span className="hidden sm:inline">
+          {status.stale ? "הנתונים לא עודכנו מאז " : "עדכון מהמקורות: "}
+        </span>
+        {status.lastIngestAt ? fmtDateTime(status.lastIngestAt) : "—"}
         {!status.stale && problems.length > 0 && ` · ${problems.length} מקורות עם תקלה`}
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-2 w-[22rem] rounded-xl border border-white/10 bg-dashboard-card p-3 text-xs shadow-xl">
+        <div
+          id="ingest-status-panel"
+          className="absolute right-0 top-full z-30 mt-2 w-[min(22rem,calc(100vw-2rem))] origin-top-right rounded-xl border border-white/10 bg-dashboard-card p-3 text-xs shadow-xl animate-fade-in sm:left-0 sm:right-auto sm:origin-top-left"
+        >
           <h3 className="mb-2 font-semibold text-white">ריצה אחרונה לכל מקור</h3>
           <ul className="flex flex-col gap-2">
             {status.sources.map((s) => (
@@ -53,7 +64,7 @@ export function IngestStatusBadge({ status }: { status: IngestStatusDTO | null }
                   <span className="font-medium">
                     {SOURCE_LABELS[s.source as Source] ?? s.source}
                   </span>
-                  <span className="text-white/40">
+                  <span className="shrink-0 tabular-nums text-white/45">
                     {s.finished ? fmtDateTime(s.finished) : "—"}
                   </span>
                 </div>

@@ -9,7 +9,7 @@ import {
   type LeadStatus,
   type Stage,
 } from "@/lib/domain";
-import { SOURCE_BADGE } from "@/lib/leadColors";
+import { SOURCE_BADGE, NEUTRAL_BADGE } from "@/lib/leadColors";
 
 const LAST_ACTIVE_KEY = "niro.lastActiveAt";
 const SINCE_KEY = "niro.visitSince";
@@ -135,7 +135,7 @@ export function RelatedSources({ related }: { related?: RelatedLeadDTO[] }) {
         <span
           key={r.id}
           className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${
-            SOURCE_BADGE[r.source] ?? "bg-slate-500/15 text-slate-400 ring-slate-500/30"
+            SOURCE_BADGE[r.source] ?? NEUTRAL_BADGE
           }`}
           title={`${SOURCE_LABELS[r.source]} · ${r.sourceStatus ?? STAGE_LABELS[r.stage]}`}
         >

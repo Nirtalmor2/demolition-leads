@@ -67,13 +67,13 @@ export function LoginForm() {
   return (
     <form
       onSubmit={submit}
-      className="w-full max-w-sm rounded-2xl border border-white/10 bg-dashboard-card p-8 shadow-xl animate-fade-in"
+      className="relative w-full max-w-sm rounded-2xl border border-white/10 bg-dashboard-card/80 p-6 shadow-2xl backdrop-blur-md animate-fade-in sm:p-8"
       noValidate
     >
       <div className="mb-8 flex flex-col items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/greenmix.avif" alt="" className="h-12 w-auto" />
-        <h1 className="text-xl font-bold text-white">לידים להריסות</h1>
+        <img src="/greenmix.avif" alt="" width={96} height={48} className="h-12 w-auto" />
+        <h1 className="text-xl font-bold text-white text-balance">לידים להריסות</h1>
         <p className="text-sm text-white/50">כניסה למערכת</p>
       </div>
 
@@ -83,6 +83,7 @@ export function LoginForm() {
           <input
             ref={passwordRef}
             type="password"
+            name="password"
             autoFocus
             autoComplete="current-password"
             value={password}
@@ -93,13 +94,16 @@ export function LoginForm() {
         </label>
 
         <label className="flex flex-col gap-1.5 text-xs font-medium text-white/60">
-          שם
+          <span>
+            שם <span className="font-normal text-white/35">(מופיע ליד הערות ושינויים)</span>
+          </span>
           <input
             type="text"
+            name="name"
             autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="איך קוראים לך?"
+            placeholder="למשל: דנה…"
             maxLength={40}
             className={inputClass}
           />
@@ -114,9 +118,12 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={busy}
-          className="mt-2 h-11 cursor-pointer rounded-lg bg-[var(--dashboard-accent)] text-sm font-semibold text-white transition-colors hover:bg-[var(--dashboard-accent)]/85 disabled:cursor-wait disabled:opacity-60"
+          className="pressable mt-2 inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--dashboard-accent)] text-sm font-semibold text-white hover:bg-[var(--dashboard-accent)]/85 disabled:cursor-wait disabled:opacity-70"
         >
-          {busy ? "נכנס…" : "כניסה"}
+          {busy && (
+            <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          )}
+          {busy ? "נכנסים…" : "כניסה"}
         </button>
       </div>
     </form>
