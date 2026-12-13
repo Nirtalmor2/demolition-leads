@@ -74,11 +74,14 @@ export function CrmApp() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // קישור ישיר לליד: /?lead=<id> פותח את המגירה (מהמייל היומי / שיתוף בין משתמשים).
+  // טאבלט ומסכים בינוניים: סרגל הצד מתחיל מכווץ, כדי להשאיר רוחב לטבלה.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("lead");
     if (id) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- קריאה חד-פעמית מה-URL
       setSelectedId(id);
+      setSidebarOpen(false);
+    } else if (!window.matchMedia("(min-width: 1280px)").matches) {
       setSidebarOpen(false);
     }
   }, []);
@@ -199,7 +202,7 @@ export function CrmApp() {
 
 
   return (
-    <div className="min-h-screen bg-dashboard-bg">
+    <div className="min-h-screen min-h-dvh bg-dashboard-bg">
       {/* Sidebar */}
       <aside
         className={`fixed right-0 top-0 bottom-0 z-50 hidden transition-[width] duration-300 ease-[var(--ease-out-strong)] md:block ${
@@ -288,39 +291,45 @@ export function CrmApp() {
       {/* Main */}
       <main
         id="main"
-        className={`min-h-screen transition-[margin] duration-300 ease-[var(--ease-out-strong)] ${
+        className={`min-h-screen min-h-dvh px-safe pt-safe pb-[calc(4rem+env(safe-area-inset-bottom,0px))] transition-[margin] duration-300 ease-[var(--ease-out-strong)] md:pb-0 ${
           sidebarOpen ? "md:mr-64" : "md:mr-16"
         }`}
       >
         <div className="p-3 sm:p-6">
           {/* Gradient Header */}
-          <header className="relative mb-3 overflow-hidden rounded-2xl px-4 py-3 animate-fade-in sm:px-5">
-            <div className="absolute inset-0 bg-gradient-to-l from-[var(--primary-color)] via-[var(--secondary-color)] to-[var(--primary-color)]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-            <div aria-hidden className="pointer-events-none absolute top-0 right-0 w-56 h-56 bg-white/[0.06] rounded-full -translate-x-1/3 -translate-y-1/2" />
-            <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <div className="flex min-w-0 items-baseline gap-3">
-                <h1 className="text-lg font-bold tracking-tight text-white sm:text-xl">לידים להריסות</h1>
+          {/* בלי overflow-hidden על הכותרת עצמה — אחרת חלונית "עדכון מהמקורות" נחתכת */}
+          <header className="relative z-20 mb-3 rounded-2xl px-4 py-3 animate-fade-in sm:px-5">
+            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+              <div className="absolute inset-0 bg-gradient-to-l from-[var(--primary-color)] via-[var(--secondary-color)] to-[var(--primary-color)]" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+              <div className="absolute top-0 right-0 w-56 h-56 bg-white/[0.06] rounded-full -translate-x-1/3 -translate-y-1/2" />
+            </div>
+            {/* מובייל: שורה 1 = כותרת + משתמש, שורה 2 = מצב העדכון. דסקטופ: שורה אחת. */}
+            <div className="relative flex flex-wrap items-center gap-x-2 gap-y-2">
+              <div className="me-auto flex min-w-0 items-baseline gap-3 sm:me-2 sm:flex-1">
+                <h1 className="truncate text-lg font-bold tracking-tight text-white sm:text-xl">לידים להריסות</h1>
                 <p className="hidden text-sm text-white/55 xl:block">כל הארץ · ממקורות פתוחים</p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="order-last w-full empty:hidden sm:order-none sm:w-auto">
                 <IngestStatusBadge status={ingest} />
-                <span className="hidden xl:inline-flex">
-                  <HeaderClock />
-                </span>
-                {view !== "table" && <ScoreGuideButton />}
-                <UserMenu name={userName} />
               </div>
+              <span className="hidden xl:inline-flex">
+                <HeaderClock />
+              </span>
+              {view !== "table" && <ScoreGuideButton />}
+              <UserMenu name={userName} />
             </div>
           </header>
 
           {/* תצוגה + מונים — שורה אחת (במקום כרטיסי סטטיסטיקה גדולים) */}
-          <div className="mb-3 flex flex-wrap items-center gap-2 animate-fade-in sm:gap-3">
-            <ViewTabs
-              value={filters.view}
-              onChange={(v) => handleFilterChange({ ...filters, view: v })}
-            />
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-status-info/25 bg-status-info/10 px-3 py-1.5 text-sm text-white/70">
+          <div className="mb-3 grid grid-cols-2 items-center gap-2 animate-fade-in sm:flex sm:flex-wrap sm:gap-3">
+            <div className="col-span-2 sm:contents">
+              <ViewTabs
+                value={filters.view}
+                onChange={(v) => handleFilterChange({ ...filters, view: v })}
+              />
+            </div>
+            <span className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-status-info/25 bg-status-info/10 px-3 py-2 text-sm text-white/70 sm:py-1.5">
               <Building2 className="h-4 w-4 text-status-info" aria-hidden />
               <b className="font-semibold tabular-nums text-white">{total.toLocaleString("he-IL")}</b>
               לידים
@@ -334,7 +343,7 @@ export function CrmApp() {
                   ? `חדשים או שהשתנו מאז ${fmtDateTime(since.toISOString())} — לחיצה מסננת`
                   : "חדשים או שהשתנו מאז הביקור הקודם — לחיצה מסננת"
               }
-              className={`pressable inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+              className={`pressable inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors sm:py-1.5 ${
                 filters.changed
                   ? "border-status-passed/60 bg-status-passed/25 text-white ring-1 ring-status-passed/50"
                   : "border-status-passed/25 bg-status-passed/10 text-white/70 hover:bg-status-passed/20"
@@ -342,25 +351,11 @@ export function CrmApp() {
             >
               <Sparkles className="h-4 w-4 text-status-passed" aria-hidden />
               <b className="font-semibold tabular-nums text-white">{totalChanged.toLocaleString("he-IL")}</b>
-              {filters.changed ? "חדשים / השתנו · מסונן" : "חדשים מאז הביקור"}
+              <span className="sm:hidden">{filters.changed ? "חדשים · מסונן" : "חדשים"}</span>
+              <span className="hidden sm:inline">
+                {filters.changed ? "חדשים / השתנו · מסונן" : "חדשים מאז הביקור"}
+              </span>
             </button>
-            <div className="flex rounded-lg border border-white/10 bg-dashboard-card p-1 md:hidden">
-              {VIEWS.map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => setView(id)}
-                  className={`pressable flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium ${
-                    view === id
-                      ? "bg-white/10 text-white"
-                      : "text-white/50 hover:text-white"
-                  }`}
-                  aria-pressed={view === id}
-                >
-                  <Icon width={15} height={15} aria-hidden />
-                  {label}
-                </button>
-              ))}
-            </div>
           </div>
 
           <FilterBar filters={filters} onChange={handleFilterChange} />
@@ -423,11 +418,40 @@ export function CrmApp() {
         </div>
       </main>
 
+      {/* מובייל: ניווט תחתון בסגנון אפליקציה (במקום סרגל הצד), מעל סרגל המחוות */}
+      <nav
+        aria-label="ניווט ראשי"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-dashboard-card/95 px-safe pb-safe backdrop-blur-md md:hidden"
+      >
+        <div className="flex">
+          {VIEWS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setView(id)}
+              aria-current={view === id ? "page" : undefined}
+              className={`pressable flex h-16 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-xs font-medium ${
+                view === id ? "text-white" : "text-white/45"
+              }`}
+            >
+              <span
+                className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors ${
+                  view === id ? "bg-[var(--dashboard-accent)]/25" : ""
+                }`}
+              >
+                <Icon width={20} height={20} aria-hidden />
+              </span>
+              {label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 left-4 right-4 z-[70] rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur-sm animate-fade-in sm:right-auto sm:max-w-sm"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-4 right-4 z-[70] md:bottom-4 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur-sm animate-fade-in sm:right-auto sm:max-w-sm"
         >
           {toast}
         </div>

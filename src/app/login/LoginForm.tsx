@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 const NAME_KEY = "niro.loginName";
 
 const inputClass =
-  "h-11 w-full rounded-lg border border-white/10 bg-white/5 px-3 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20";
+  "h-12 w-full rounded-lg border border-white/10 bg-white/5 px-3 text-sm sm:h-11 text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20";
 
 /** מונע open redirect: רק נתיב פנימי באותו אתר. */
 function safeCallback(raw: string | null): string {
@@ -86,6 +86,7 @@ export function LoginForm() {
             name="password"
             autoFocus
             autoComplete="current-password"
+            enterKeyHint="next"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={inputClass}
@@ -101,6 +102,8 @@ export function LoginForm() {
             type="text"
             name="name"
             autoComplete="name"
+            autoCapitalize="words"
+            enterKeyHint="go"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="למשל: דנה…"
@@ -118,7 +121,7 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={busy}
-          className="pressable mt-2 inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--dashboard-accent)] text-sm font-semibold text-white hover:bg-[var(--dashboard-accent)]/85 disabled:cursor-wait disabled:opacity-70"
+          className="pressable mt-2 inline-flex h-12 cursor-pointer sm:h-11 items-center justify-center gap-2 rounded-lg bg-[var(--dashboard-accent)] text-sm font-semibold text-white hover:bg-[var(--dashboard-accent)]/85 disabled:cursor-wait disabled:opacity-70"
         >
           {busy && (
             <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />

@@ -214,6 +214,18 @@ export function LeadDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // מתחת ל-xl המגירה צפה מעל הדף: נועלים את גלילת הרקע (אחרת באייפון/אנדרואיד
+  // הגלילה "בורחת" לרשימה שמאחור כשמגיעים לסוף המגירה).
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1280px)").matches) return;
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = prev;
+    };
+  }, []);
+
   const patch = async (body: Record<string, unknown>) => {
     setSaving(true);
     setSaveError(null);
@@ -309,7 +321,7 @@ export function LeadDrawer({
     <aside
       role="dialog"
       aria-label={lead ? `פרטי ליד: ${lead.title}` : "פרטי ליד"}
-      className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col overflow-y-auto overscroll-contain border-l border-white/10 bg-dashboard-card shadow-2xl animate-sheet-in sm:w-[420px] xl:static xl:z-auto xl:h-auto xl:max-h-[calc(100vh-11rem)] xl:w-[400px] xl:shrink-0 xl:shadow-none xl:animate-slide-in"
+      className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col overflow-y-auto overscroll-contain px-safe pb-safe border-l border-white/10 bg-dashboard-card shadow-2xl animate-sheet-in sm:w-[420px] xl:static xl:z-auto xl:h-auto xl:max-h-[calc(100vh-11rem)] xl:w-[400px] xl:shrink-0 xl:px-0 xl:pb-0 xl:shadow-none xl:animate-slide-in"
     >
       {loadError ? (
         <div role="alert" className="flex flex-col items-center gap-3 p-8 text-center">
@@ -330,7 +342,7 @@ export function LeadDrawer({
         </div>
       ) : (
         <>
-          <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-dashboard-card/80 backdrop-blur-sm p-4">
+          <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/10 bg-dashboard-card/90 backdrop-blur-sm p-4 pt-[max(1rem,env(safe-area-inset-top,0px))] xl:pt-4">
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <SourceBadge source={lead.source} />
@@ -344,7 +356,7 @@ export function LeadDrawer({
             <button
               onClick={onClose}
               autoFocus
-              className="pressable shrink-0 cursor-pointer rounded-md p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+              className="pressable flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md bg-white/5 text-white/70 hover:bg-white/10 hover:text-white sm:h-8 sm:w-8 sm:bg-transparent"
               aria-label="סגירת פרטי הליד (Esc)"
               title="סגירה (Esc)"
             >
@@ -352,7 +364,7 @@ export function LeadDrawer({
             </button>
           </header>
 
-          <div className="flex flex-col gap-4 p-4">
+          <div className="flex flex-col gap-4 p-4 pb-8 xl:pb-4">
             {lead.missingSince && (
               <p className="rounded-lg border border-slate-500/30 bg-slate-500/10 p-3 text-xs text-slate-300">
                 הליד לא מופיע במקור המידע מאז {fmt(lead.missingSince)} — ייתכן
@@ -392,13 +404,13 @@ export function LeadDrawer({
                       onChange={(e) => setAssignee(e.target.value)}
                       placeholder="שם איש מכירות"
                       list="known-users"
-                      className="h-9 w-full rounded-md border border-white/10 bg-white/5 pr-8 pl-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
+                      className="h-11 w-full rounded-md border border-white/10 bg-white/5 pr-8 pl-2 text-sm sm:h-9 text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
                     />
                   </div>
                   <button
                     onClick={() => patch({ assignee })}
                     disabled={saving || assignee === (lead.assignee ?? "")}
-                    className="h-9 cursor-pointer rounded-md bg-white/10 px-3 text-sm font-medium text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-11 cursor-pointer rounded-md bg-white/10 px-4 text-sm font-medium text-white transition-colors hover:bg-white/20 sm:h-9 sm:px-3 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     שמירה
                   </button>
@@ -416,7 +428,7 @@ export function LeadDrawer({
                       setAssignee(currentUser);
                       patch({ assignee: currentUser });
                     }}
-                    className="cursor-pointer self-start text-xs font-medium text-[var(--dashboard-accent)] hover:underline disabled:opacity-40"
+                    className="-my-1 cursor-pointer self-start py-2 text-xs font-medium text-[var(--dashboard-accent)] hover:underline disabled:opacity-40 sm:py-1"
                   >
                     הקצה לי
                   </button>
@@ -569,7 +581,7 @@ export function LeadDrawer({
               <button
                 type="button"
                 onClick={() => setShowManual((s) => !s)}
-                className="cursor-pointer self-start text-xs text-white/40 underline hover:text-white/60"
+                className="cursor-pointer self-start py-2 text-xs text-white/40 underline hover:text-white/60 sm:py-0"
               >
                 {showManual ? "הסתר חיפוש ידני" : "לא נמצא? חיפוש ידני"}
               </button>
@@ -593,12 +605,12 @@ export function LeadDrawer({
                       onKeyDown={(e) => e.key === "Enter" && pullManual()}
                       placeholder="הדבק קישור לדף הפרויקט במדלן"
                       dir="ltr"
-                      className="h-9 flex-1 rounded-md border border-white/10 bg-white/5 px-2 text-sm text-white outline-none placeholder:text-right focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
+                      className="h-11 min-w-0 flex-1 rounded-md border border-white/10 bg-white/5 px-2 text-sm sm:h-9 text-white outline-none placeholder:text-right focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
                     />
                     <button
                       onClick={pullManual}
                       disabled={pulling || !madlanUrl.trim()}
-                      className="h-9 cursor-pointer rounded-md bg-[var(--dashboard-accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--dashboard-accent)]/80 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-11 cursor-pointer rounded-md bg-[var(--dashboard-accent)] px-4 sm:h-9 sm:px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--dashboard-accent)]/80 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       משוך
                     </button>
@@ -626,12 +638,12 @@ export function LeadDrawer({
                   onChange={(e) => setNoteText(e.target.value)}
                   rows={2}
                   placeholder="הוספת הערה…"
-                  className="flex-1 resize-none rounded-md border border-white/10 bg-white/5 p-2 text-sm text-white outline-none placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
+                  className="min-w-0 flex-1 resize-none rounded-md border border-white/10 bg-white/5 p-2 text-sm text-white outline-none placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
                 />
                 <button
                   onClick={addNote}
                   disabled={saving || !noteText.trim()}
-                  className="flex h-fit items-center gap-1 self-end rounded-md bg-[var(--dashboard-accent)] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--dashboard-accent)]/80 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-11 items-center gap-1 self-end rounded-md bg-[var(--dashboard-accent)] px-3 text-sm sm:h-fit sm:py-2 font-medium text-white transition-colors hover:bg-[var(--dashboard-accent)]/80 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <PlusIcon width={15} height={15} />
                   הוסף

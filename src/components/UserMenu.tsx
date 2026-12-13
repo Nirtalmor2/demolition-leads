@@ -1,6 +1,7 @@
 "use client";
 // "מחובר כ-<שם>" + יציאה + צפייה בכניסות (מוגנת בסיסמה) + דופק למדידת זמן שהייה.
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { LogOut, UserRound, History, X, Lock } from "lucide-react";
 import { fmtDateTime } from "./changes";
 
@@ -92,7 +93,7 @@ function PasswordStep({ onUnlock }: { onUnlock: (d: LoginsData) => void }) {
         autoFocus
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-center text-lg tracking-[0.4em] text-white outline-none focus:border-white/40"
+        className="h-12 rounded-lg border border-white/15 bg-white/5 px-3 text-center text-lg tracking-[0.4em] text-white outline-none focus:border-white/40"
         aria-invalid={!!error}
         aria-describedby={error ? "logins-password-error" : undefined}
       />
@@ -104,7 +105,7 @@ function PasswordStep({ onUnlock }: { onUnlock: (d: LoginsData) => void }) {
       <button
         type="submit"
         disabled={!password || busy}
-        className="pressable cursor-pointer rounded-lg bg-[var(--primary-color)] px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="pressable h-11 cursor-pointer rounded-lg bg-[var(--primary-color)] px-4 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
       >
         {busy ? "בודק…" : "הצגה"}
       </button>
@@ -117,14 +118,14 @@ function LoginsTables({ data }: { data: LoginsData }) {
   const th = "p-2 text-right font-medium";
   return (
     <>
-      <div role="tablist" className="flex gap-1 border-b border-white/10 px-3 pt-2">
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-white/10 px-3 pt-2">
         {TABS.map((t) => (
           <button
             key={t.id}
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`cursor-pointer rounded-t-md px-3 py-1.5 text-xs ${
+            className={`shrink-0 cursor-pointer rounded-t-md px-3 py-2.5 text-xs sm:py-1.5 ${
               tab === t.id ? "bg-white/10 text-white" : "text-white/50 hover:text-white"
             }`}
           >
@@ -132,7 +133,7 @@ function LoginsTables({ data }: { data: LoginsData }) {
           </button>
         ))}
       </div>
-      <div className="overflow-y-auto p-2" role="tabpanel">
+      <div className="overflow-auto overscroll-contain p-2" role="tabpanel">
         {tab === "users" &&
           (data.users.length === 0 ? (
             <p className="p-4 text-sm text-white/50">אין משתמשים מתועדים.</p>
@@ -150,11 +151,11 @@ function LoginsTables({ data }: { data: LoginsData }) {
                 {data.users.map((u) => (
                   <tr key={u.name} className="border-t border-white/5">
                     <td className="p-2 text-white/90">{u.name}</td>
-                    <td className="p-2 text-white/80 tabular-nums">
+                    <td className="whitespace-nowrap p-2 text-white/80 tabular-nums">
                       {u.visits ? fmtDuration(u.totalMs) : "—"}
                     </td>
-                    <td className="p-2 text-white/60 tabular-nums">{u.visits || "—"}</td>
-                    <td className="p-2 text-white/60 tabular-nums">
+                    <td className="whitespace-nowrap p-2 text-white/60 tabular-nums">{u.visits || "—"}</td>
+                    <td className="whitespace-nowrap p-2 text-white/60 tabular-nums">
                       {u.lastSeenAt ? fmtDateTime(u.lastSeenAt) : "—"}
                     </td>
                   </tr>
@@ -178,8 +179,8 @@ function LoginsTables({ data }: { data: LoginsData }) {
                 {data.visits.map((v) => (
                   <tr key={v.id} className="border-t border-white/5">
                     <td className="p-2 text-white/90">{v.name}</td>
-                    <td className="p-2 text-white/60 tabular-nums">{fmtDateTime(v.startedAt)}</td>
-                    <td className="p-2 text-white/80 tabular-nums">{fmtDuration(v.durationMs)}</td>
+                    <td className="whitespace-nowrap p-2 text-white/60 tabular-nums">{fmtDateTime(v.startedAt)}</td>
+                    <td className="whitespace-nowrap p-2 text-white/80 tabular-nums">{fmtDuration(v.durationMs)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -201,7 +202,7 @@ function LoginsTables({ data }: { data: LoginsData }) {
                 {data.logins.map((r) => (
                   <tr key={r.id} className="border-t border-white/5">
                     <td className="p-2 text-white/90">{r.name}</td>
-                    <td className="p-2 text-white/60 tabular-nums">{fmtDateTime(r.createdAt)}</td>
+                    <td className="whitespace-nowrap p-2 text-white/60 tabular-nums">{fmtDateTime(r.createdAt)}</td>
                     <td className="p-2">
                       {r.success ? (
                         <span className="text-emerald-300">נכנס</span>
@@ -230,7 +231,7 @@ function LoginsDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-sm animate-backdrop-in sm:items-center sm:p-4"
       onClick={onClose}
       role="presentation"
     >
@@ -238,8 +239,8 @@ function LoginsDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="logins-title"
-        className={`flex max-h-[80vh] w-full flex-col rounded-2xl border border-white/10 bg-dashboard-card shadow-xl animate-fade-in ${
-          data ? "max-w-lg" : "max-w-xs"
+        className={`flex max-h-[90dvh] w-full flex-col rounded-t-2xl border border-white/10 bg-dashboard-card pb-safe shadow-xl animate-sheet-up sm:max-h-[80vh] sm:rounded-2xl sm:pb-0 ${
+          data ? "sm:max-w-lg" : "sm:max-w-xs"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -249,7 +250,7 @@ function LoginsDialog({ onClose }: { onClose: () => void }) {
           </h2>
           <button
             onClick={onClose}
-            className="cursor-pointer rounded-md p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-white/50 hover:bg-white/10 hover:text-white sm:h-8 sm:w-8"
             aria-label="סגור"
           >
             <X className="h-4 w-4" />
@@ -298,7 +299,7 @@ export function UserMenu({ name }: { name: string | null }) {
   return (
     <div className="flex items-center gap-1">
       <span
-        className="inline-flex max-w-[10rem] items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-xs text-white/80"
+        className="inline-flex max-w-[7rem] items-center sm:max-w-[10rem] gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.08] px-3 py-1 text-xs text-white/80"
         title={`מחובר/ת בשם ${name}`}
       >
         <UserRound aria-hidden className="h-3 w-3 shrink-0" />
@@ -320,7 +321,9 @@ export function UserMenu({ name }: { name: string | null }) {
       >
         <LogOut aria-hidden className="h-4 w-4" />
       </button>
-      {showLogins && <LoginsDialog onClose={() => setShowLogins(false)} />}
+      {/* portal: הכותרת עם transform/overflow — הדיאלוג חייב לצאת ממנה כדי לכסות את כל המסך */}
+      {showLogins &&
+        createPortal(<LoginsDialog onClose={() => setShowLogins(false)} />, document.body)}
     </div>
   );
 }

@@ -57,7 +57,7 @@ export function FilterBar({
       onClick={() => setOpen((o) => !o)}
       aria-expanded={open}
       aria-controls="lead-filters"
-      className="pressable mb-3 flex h-10 w-full items-center justify-between rounded-xl border border-white/10 bg-dashboard-card px-4 text-sm text-white/80 sm:hidden"
+      className="pressable mb-3 flex h-11 w-full items-center justify-between rounded-xl border border-white/10 bg-dashboard-card px-4 text-sm text-white/80 sm:hidden"
     >
       <span className="inline-flex items-center gap-2">
         <SearchIcon aria-hidden className="text-white/50" />
@@ -87,7 +87,7 @@ export function FilterBar({
             value={filters.q}
             onChange={(e) => set({ q: e.target.value })}
             placeholder="כותרת, כתובת, גוש/חלקה…"
-            className="h-9 w-full rounded-md sm:w-48 border border-white/10 bg-white/5 pr-8 pl-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
+            className="h-11 w-full rounded-md sm:h-9 sm:w-48 border border-white/10 bg-white/5 pr-8 pl-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
           />
         </div>
       </Field>
@@ -114,7 +114,7 @@ export function FilterBar({
           value={filters.city}
           onChange={(e) => set({ city: e.target.value })}
           placeholder="עיר"
-          className="h-9 w-full rounded-md sm:w-28 border border-white/10 bg-white/5 px-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
+          className="h-11 w-full rounded-md sm:h-9 sm:w-28 border border-white/10 bg-white/5 px-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
         />
       </Field>
 
@@ -160,7 +160,7 @@ export function FilterBar({
               dir: filters.dir,
             })
           }
-          className="pressable col-span-2 h-9 cursor-pointer rounded-md px-3 text-sm font-medium text-[var(--dashboard-accent)] hover:bg-white/5 sm:col-span-1"
+          className="pressable col-span-2 h-11 cursor-pointer sm:h-9 rounded-md px-3 text-sm font-medium text-[var(--dashboard-accent)] hover:bg-white/5 sm:col-span-1"
         >
           נקה סינון
         </button>
@@ -189,7 +189,7 @@ export function ViewTabs({
   onChange: (v: LeadView) => void;
 }) {
   return (
-    <div role="tablist" aria-label="תצוגת לידים" className="flex rounded-lg border border-white/10 bg-dashboard-card p-1">
+    <div role="tablist" aria-label="תצוגת לידים" className="flex w-full rounded-lg sm:w-auto border border-white/10 bg-dashboard-card p-1">
       {VIEW_TABS.map((t) => (
         <button
           key={t.id}
@@ -197,7 +197,7 @@ export function ViewTabs({
           aria-selected={value === t.id}
           title={t.hint}
           onClick={() => onChange(t.id)}
-          className={`pressable cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium sm:px-4 ${
+          className={`pressable flex-1 cursor-pointer rounded-md px-3 py-2 text-sm font-medium sm:flex-none sm:px-4 sm:py-1.5 ${
             value === t.id
               ? "bg-[var(--dashboard-accent)]/25 text-white"
               : "text-white/50 hover:text-white"

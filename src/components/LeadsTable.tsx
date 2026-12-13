@@ -160,8 +160,8 @@ function LeadsTableImpl({
     };
   }, [leads]); // רוחבי העמודות משתנים עם הנתונים
 
-  // כשכרטיס ליד פתוח לצד הטבלה (xl ומעלה) — מסתירים עמודות משניות כדי שהטבלה לא תיחתך
-  const secondary = selectedId ? "xl:hidden" : "";
+  // עמודות משניות: מוסתרות בטאבלט (md–lg), וגם כשכרטיס ליד פתוח לצד הטבלה (xl ומעלה)
+  const secondary = `hidden lg:table-cell ${selectedId ? "xl:hidden" : ""}`;
 
   const onSort = (field: string) => {
     const dir =
@@ -195,7 +195,7 @@ function LeadsTableImpl({
           <a
             href={exportUrl}
             download
-            className="pressable flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/75 hover:bg-white/10 hover:text-white"
+            className="pressable flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-xs sm:py-1.5 text-white/75 hover:bg-white/10 hover:text-white"
           >
             <FileSpreadsheet className="h-4 w-4 text-status-passed" aria-hidden />
             ייצוא לאקסל
@@ -364,7 +364,7 @@ function LeadsTableImpl({
 
       {/* Pagination footer */}
       {total > 0 && (
-        <nav aria-label="דפדוף" className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2.5 text-sm">
+        <nav aria-label="דפדוף" className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-3 py-2.5 text-sm sm:px-4">
           <div className="flex items-center gap-3 text-white/50">
             <span className="tabular-nums">
               {from.toLocaleString("he-IL")}–{to.toLocaleString("he-IL")} מתוך{" "}
@@ -376,7 +376,7 @@ function LeadsTableImpl({
                 id="page-size"
                 value={pageSize}
                 onChange={(e) => onPageSizeChange(Number(e.target.value))}
-                className="h-7 cursor-pointer rounded border border-white/10 bg-white/5 px-1.5 text-xs text-white"
+                className="h-9 cursor-pointer rounded border border-white/10 bg-white/5 px-1.5 text-xs text-white sm:h-7"
               >
                 {PAGE_SIZES.map((s) => (
                   <option key={s} value={s}>
@@ -391,11 +391,16 @@ function LeadsTableImpl({
             <button
               onClick={() => onPageChange(page - 1)}
               disabled={page === 0}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-white/10 text-white/50 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded border border-white/10 text-white/50 transition-colors sm:h-8 sm:w-8 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="העמוד הקודם"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
+
+            {/* מובייל: במקום מספרי עמודים — "עמוד x / y" */}
+            <span className="px-2 text-xs tabular-nums text-white/55 sm:hidden" aria-live="polite">
+              עמוד {page + 1} / {totalPages}
+            </span>
 
             {Array.from({ length: totalPages }, (_, i) => {
               if (
@@ -439,7 +444,7 @@ function LeadsTableImpl({
             <button
               onClick={() => onPageChange(page + 1)}
               disabled={page >= totalPages - 1}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-white/10 text-white/50 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded border border-white/10 text-white/50 transition-colors sm:h-8 sm:w-8 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
               aria-label="העמוד הבא"
             >
               <ChevronLeft className="w-4 h-4" />

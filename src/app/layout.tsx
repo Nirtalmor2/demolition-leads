@@ -11,9 +11,22 @@ const heebo = Heebo({
 export const metadata: Metadata = {
   title: "BNZ Demolition",
   description: "מערכת לידים להריסות + CRM. כל הארץ, ממקורות פתוחים.",
+  // "הוספה למסך הבית" באייפון: נפתח כאפליקציה, שורת הסטטוס שקופה מעל הרקע הכהה
+  appleWebApp: {
+    capable: true,
+    title: "לידים להריסות",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // מסך מלא עד הקצוות (notch / Dynamic Island / סרגל מחוות) — הריווח מגיע מ-env(safe-area-inset-*)
+  viewportFit: "cover",
+  // אנדרואיד: המקלדת מקטינה את ה-layout, כך ששדות במגירה לא מוסתרים מאחוריה
+  interactiveWidget: "resizes-content",
   themeColor: "#0f1117",
   colorScheme: "dark",
 };

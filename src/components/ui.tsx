@@ -104,7 +104,7 @@ export function Select({
   return (
     <select
       {...props}
-      className={`h-9 w-full cursor-pointer rounded-md border border-white/10 bg-dashboard-card px-2 text-sm text-white transition-colors focus-visible:border-[var(--dashboard-accent)] focus-visible:ring-2 focus-visible:ring-[var(--dashboard-accent)]/20 sm:w-auto ${className}`}
+      className={`h-11 w-full cursor-pointer rounded-md sm:h-9 border border-white/10 bg-dashboard-card px-2 text-sm text-white transition-colors focus-visible:border-[var(--dashboard-accent)] focus-visible:ring-2 focus-visible:ring-[var(--dashboard-accent)]/20 sm:w-auto ${className}`}
     />
   );
 }

@@ -3,7 +3,8 @@ import { useMemo, memo } from "react";
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   useDraggable,
@@ -43,7 +44,8 @@ function Card({
         if (e.key === "Enter") onSelect?.(lead.id);
       }}
       aria-label={`${lead.title}. גררו לעמודה אחרת לשינוי סטטוס, או Enter לפתיחה`}
-      className={`card-hover cursor-grab touch-none select-none rounded-lg border border-white/10 bg-dashboard-card p-2.5 active:cursor-grabbing ${
+      // בלי touch-none: במגע הגלילה נשארת חופשית, וגרירה מתחילה רק בלחיצה ארוכה (TouchSensor)
+      className={`card-hover no-callout cursor-grab select-none rounded-lg border border-white/10 bg-dashboard-card p-2.5 active:cursor-grabbing ${
         isDragging && !overlay ? "opacity-30" : ""
       } ${overlay ? "rotate-[1.5deg] scale-[1.02] border-white/25 shadow-2xl" : ""}`}
     >
@@ -121,8 +123,11 @@ function KanbanBoardImpl({
   since: Date | null;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  // עכבר: גרירה אחרי 5px. מגע (אייפון/אנדרואיד): לחיצה ארוכה של רבע שנייה — כך שגלילה רגילה
+  // של הלוח והעמודות לא "תופסת" כרטיס בטעות.
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } })
   );
 
   const byStatus = useMemo(() => {
@@ -151,7 +156,11 @@ function KanbanBoardImpl({
       onDragEnd={handleEnd}
     >
       <p className="px-4 pt-3 text-xs text-white/40">
-        גררו כרטיס בין העמודות כדי לשנות סטטוס. אפשר גם לשנות סטטוס מתוך פרטי הליד.
+        <span className="[@media(pointer:coarse)]:hidden">גררו כרטיס בין העמודות כדי לשנות סטטוס.</span>
+        <span className="hidden [@media(pointer:coarse)]:inline">
+          לחיצה ארוכה על כרטיס וגרירה לעמודה אחרת משנה סטטוס. החליקו הצידה לעמודות נוספות.
+        </span>{" "}
+        אפשר גם לשנות סטטוס מתוך פרטי הליד.
       </p>
       <div className="flex h-full snap-x gap-3 overflow-x-auto overscroll-x-contain p-4">
         {LEAD_STATUSES.map((s) => (

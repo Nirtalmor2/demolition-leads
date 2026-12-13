@@ -62,7 +62,7 @@ function ScoreGuideDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-sm animate-backdrop-in sm:items-center sm:p-4"
       onClick={onClose}
       role="presentation"
     >
@@ -70,7 +70,7 @@ function ScoreGuideDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="score-guide-title"
-        className="flex max-h-[85vh] w-full max-w-md flex-col rounded-2xl border border-white/10 bg-dashboard-card shadow-xl animate-fade-in"
+        className="flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl border border-white/10 bg-dashboard-card pb-safe shadow-xl animate-sheet-up sm:max-h-[85vh] sm:rounded-2xl sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-white/10 p-4">
@@ -84,14 +84,14 @@ function ScoreGuideDialog({ onClose }: { onClose: () => void }) {
           </div>
           <button
             onClick={onClose}
-            className="cursor-pointer rounded-md p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-white/50 hover:bg-white/10 hover:text-white sm:h-8 sm:w-8"
             aria-label="סגור"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex flex-col gap-3 overflow-y-auto p-4">
+        <div className="flex flex-col gap-3 overflow-y-auto overscroll-contain p-4">
           {/* סולם צבעים */}
           <div>
             <div className="flex h-2 overflow-hidden rounded-full" aria-hidden>
