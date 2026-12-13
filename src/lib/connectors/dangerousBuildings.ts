@@ -39,6 +39,20 @@ const MUNICIPALITIES: MunicipalityConfig[] = [
   // דוגמה להרחבה (כשיימצא מקור): { city: "חיפה", layerUrl: "...", outSR: 2039, fields: {...} }
 ];
 
+/**
+ * רק צווים שמובילים להריסה: הודעה/צו הריסה, וצו 7 (ביצוע/פינוי/סגירה מיידיים).
+ * רוב השכבה (צו 3 "בדיקת מהנדס פרטי", הודעה לפי סעיף 3, אטימה, קירות תומכים) היא
+ * חיזוק ותיקון — לא עבודה לקבלן הריסה.
+ */
+export const DEMOLITION_ORDER_RE = /הריס|צו\s*7/;
+
+export function isDemolitionOrder(raw: RawRecord): boolean {
+  const f = raw.__fields as MunicipalityConfig["fields"] | undefined;
+  // ב-rawData השמור אין __fields; בת"א שדה הצו הוא t_tzav
+  const key = f?.orderType ?? "t_tzav";
+  return DEMOLITION_ORDER_RE.test(String(raw[key] ?? ""));
+}
+
 // ה-connector מאחד את כל הרשויות שב-config. כל רשומה נושאת __city + __cfg לנירמול.
 export const dangerousBuildingsConnector: Connector = {
   source: "DANGEROUS_BUILDING",
@@ -71,6 +85,8 @@ export const dangerousBuildingsConnector: Connector = {
     return out;
   },
 
+  isStillRelevant: isDemolitionOrder,
+
   toLead(raw: RawRecord): NormalizedLead | null {
     const f = raw.__fields as MunicipalityConfig["fields"] | undefined;
     const city = (raw.__city as string) || null;
@@ -78,6 +94,7 @@ export const dangerousBuildingsConnector: Connector = {
 
     const localId = String(raw[f.id] ?? "").trim();
     if (!localId) return null;
+    if (!isDemolitionOrder(raw)) return null;
 
     const address = (raw[f.address] as string) || null;
     const orderType = f.orderType ? (raw[f.orderType] as string) : "";

@@ -2,7 +2,7 @@
 //   npx tsx scripts/ingest.ts            — כל המקורות
 //   npx tsx scripts/ingest.ts URBAN_RENEWAL — מקור בודד
 import { CONNECTORS, getConnector } from "../src/lib/connectors";
-import { pruneOldRecords, runConnectors } from "../src/lib/ingest";
+import { pruneOldRecords, retireSources, runConnectors } from "../src/lib/ingest";
 import { runCrossSourceDedup } from "../src/lib/dedup";
 import type { Source } from "../src/lib/domain";
 
@@ -17,6 +17,11 @@ async function main() {
     console.log(
       `  ${r.source}: errors=${r.errors} events=${r.events} — ${r.message ?? ""}`
     );
+  }
+
+  if (!arg) {
+    const retired = await retireSources();
+    console.log(`▶ מקורות שהופסקו — נמחקו לידים שלא טופלו: ${JSON.stringify(retired)}`);
   }
 
   console.log("▶ קיבוץ נכסים חוצה-מקורות...");

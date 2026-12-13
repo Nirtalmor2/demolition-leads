@@ -54,7 +54,7 @@ const WORKED: Prisma.LeadWhereInput = {
  * "רלוונטי" — ברירת המחדל בכל התצוגות. מסתיר:
  *  - לידים שסומנו ידנית "אבד" / "לא רלוונטי"
  *  - לידים שנעלמו מהמקור (אלא אם עבדו עליהם)
- *  - היתרי הריסה של בניין שכבר בבנייה / קיבל תעודת גמר (ההריסה מאחורינו)
+ *  - היתרי הריסה של בניין שכבר בבנייה / קיבל תעודת גמר / מאוכלס (ההריסה מאחורינו)
  *  - פרויקטים בשלב תכנון ראשוני (שנים לפני הריסה)
  *  - מסמכי מדיניות (לא תכנית)
  */
@@ -71,6 +71,7 @@ export function relevantWhere(): Prisma.LeadWhereInput {
             NOT: [
               { source: "DEMOLITION_PERMIT", sourceStatus: { startsWith: "בבניה" } },
               { source: "DEMOLITION_PERMIT", sourceStatus: { startsWith: "קיימת לפחות תעודת גמר" } },
+              { source: "DEMOLITION_PERMIT", sourceStatus: { startsWith: "קיים אכלוס" } },
               { sourceStatus: "מסמך מדיניות" },
             ],
           },

@@ -30,6 +30,16 @@ function mapStage(code: unknown): Stage {
   }
 }
 
+/**
+ * רק מתחמים "מאושרת במימוש" (4) — שם ההריסה בפועל קרובה. מתחמים בתכנון / מאושרים לפני
+ * מימוש רחוקים שנים מהריסה ולא נכנסים כלידים.
+ */
+export const IN_EXECUTION_STATUS = 4;
+
+export function isInExecution(raw: RawRecord): boolean {
+  return Number(raw.codeStatusHarashut) === IN_EXECUTION_STATUS;
+}
+
 function toInt(v: unknown): number | null {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
@@ -52,9 +62,12 @@ export const urbanRenewalConnector: Connector = {
     return features.map(featureToRaw);
   },
 
+  isStillRelevant: isInExecution,
+
   toLead(raw: RawRecord): NormalizedLead | null {
     const id = raw.MisparProject ?? raw.OBJECTID;
     if (id === undefined || id === null) return null;
+    if (!isInExecution(raw)) return null;
 
     const name = (raw.ShemMitcham as string) || "מתחם התחדשות";
     const city = (raw.Yeshuv as string) || null;

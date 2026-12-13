@@ -10,9 +10,11 @@ import type { NormalizedLead } from "@/lib/domain";
 const LAYER_URL =
   "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/772";
 
-// רק בקשות הריסה, ורק כאלה שבתהליך (ללא היתר עדיין) או שההיתר ניתן מ-2022 ואילך.
+// בקשות שכוללות הריסה, ורק כאלה שבתהליך (ללא היתר עדיין) או שההיתר ניתן מ-2022 ואילך.
+// "הריסה" בסוג הבקשה תופס רק כ-20% מהן: רוב הבקשות לבנייה חדשה / תמ"א 38/2 מסווגות
+// כ"בניה חדשה", וההריסה מופיעה רק בתוכן ("הריסה: מספר קומות להריסה: 7, שטח הריסה...").
 const WHERE =
-  "sug_bakasha LIKE '%הריסה%' AND " +
+  "(sug_bakasha LIKE '%הריסה%' OR tochen_bakasha LIKE '%קומות להריסה%') AND " +
   "(permission_date IS NULL OR permission_date >= timestamp '2022-01-01 00:00:00')";
 
 const OUT_FIELDS = [
@@ -47,6 +49,15 @@ function toInt(v: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
+/**
+ * האם הבקשה באמת כוללת הריסה: "הריסה" בסוג הבקשה, או קומות/שטח להריסה גדולים מאפס בתוכן
+ * (טופס הבקשה כולל את השדה גם כשלא מבקשים הריסה: "מספר קומות להריסה: 0").
+ */
+export function hasDemolition(raw: RawRecord): boolean {
+  if (String(raw.sug_bakasha ?? "").includes("הריסה")) return true;
+  return Number(raw.demolition_floors ?? 0) > 0 || Number(raw.demolition_area ?? 0) > 0;
+}
+
 export const demolitionPermitConnector: Connector = {
   source: "DEMOLITION_PERMIT",
   label: "בקשות הריסה — תל אביב",
@@ -79,6 +90,7 @@ export const demolitionPermitConnector: Connector = {
     const areaM = tochen.match(/שטח הריסה[^\d]*([\d.]+)/);
     if (floorsM) raw.demolition_floors = Number(floorsM[1]);
     if (areaM) raw.demolition_area = Math.round(Number(areaM[1]));
+    if (!hasDemolition(raw)) return null;
 
     const titleParts = ["בקשת הריסה"];
     if (address) titleParts.push(`— ${address}`);

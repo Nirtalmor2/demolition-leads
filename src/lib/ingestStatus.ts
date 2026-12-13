@@ -1,6 +1,6 @@
 // מצב ה-ingest: מועד הריצה האחרונה ותוצאת הריצה האחרונה לכל מקור.
 import { prisma } from "@/lib/db";
-import { SOURCES } from "@/lib/domain";
+import { ACTIVE_SOURCES } from "@/lib/domain";
 
 /** מעל זה (שעות) — הנתונים נחשבים לא מעודכנים. */
 export const STALE_AFTER_HOURS = 30;
@@ -37,7 +37,7 @@ export async function getIngestStatus(): Promise<IngestStatusDTO> {
     WHERE finished IS NOT NULL
     ORDER BY source, finished DESC`.then((all) =>
     // רק מקורות פעילים (ריצות של מקורות שהוסרו נשארות בהיסטוריה)
-    all.filter((r) => (SOURCES as readonly string[]).includes(r.source))
+    all.filter((r) => (ACTIVE_SOURCES as readonly string[]).includes(r.source))
   );
 
   const last = rows.reduce<Date | null>(

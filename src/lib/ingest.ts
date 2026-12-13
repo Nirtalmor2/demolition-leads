@@ -9,6 +9,7 @@
 import { prisma } from "@/lib/db";
 import {
   NormalizedLeadSchema,
+  RETIRED_SOURCES,
   expectedMonthsForStage,
   scoreFor,
   type NormalizedLead,
@@ -377,6 +378,21 @@ export async function runConnectors(
     results.push(await runConnector(c));
   }
   return results;
+}
+
+/**
+ * מקורות שהופסקו (RETIRED_SOURCES): מוחק לידים שלא עבדו עליהם (סטטוס חדש, בלי משויך ובלי הערות).
+ * לידים שעבדו עליהם נשארים. אידמפוטנטי — אחרי הריצה הראשונה לא נשאר מה למחוק.
+ */
+export async function retireSources(): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (const source of RETIRED_SOURCES) {
+    const del = await prisma.lead.deleteMany({
+      where: { source, status: "NEW", assignee: null, notes: { none: {} } },
+    });
+    out[source] = del.count;
+  }
+  return out;
 }
 
 /** מדיניות שמירה: מוחק היסטוריה טכנית ישנה, כדי שהטבלאות לא יגדלו לנצח. */

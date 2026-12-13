@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Field, Select } from "./ui";
 import { SearchIcon } from "./icons";
 import {
-  SOURCES,
+  ACTIVE_SOURCES,
   LEAD_STATUSES,
   SOURCE_LABELS,
   STATUS_LABELS,
@@ -102,7 +102,7 @@ export function FilterBar({
           onChange={(e) => set({ source: e.target.value })}
         >
           <option value="">הכל</option>
-          {SOURCES.map((s) => (
+          {ACTIVE_SOURCES.map((s) => (
             <option key={s} value={s}>
               {SOURCE_LABELS[s]}
             </option>

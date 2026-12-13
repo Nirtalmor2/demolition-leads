@@ -10,6 +10,16 @@ export const SOURCES = [
 ] as const;
 export type Source = (typeof SOURCES)[number];
 
+/**
+ * מקורות שהופסקו: לא נמשכים יותר. לידים שלא עבדו עליהם נמחקים בריצת ה-ingest
+ * (retireSources); לידים שעבדו עליהם נשארים, ולכן המקור נשאר ב-SOURCES (תוויות, ולידציה).
+ * iplan: כמחצית מהלידים כפילות של התחדשות עירונית, והשאר תכניות שנים לפני הריסה.
+ */
+export const RETIRED_SOURCES: readonly Source[] = ["IPLAN_PLAN"];
+export const ACTIVE_SOURCES: readonly Source[] = SOURCES.filter(
+  (s) => !RETIRED_SOURCES.includes(s)
+);
+
 export const STAGES = [
   "PLANNING",
   "DEPOSITED",
@@ -84,7 +94,7 @@ export function scoreLead(stage: Stage, units?: number | null): number {
 }
 
 // סטטוסים במקור שאומרים שההריסה כבר מאחורינו (הבניין נבנה/הושלם) — לא ליד.
-export const DONE_PERMIT_RE = /^(בבניה|קיימת לפחות תעודת גמר)/;
+export const DONE_PERMIT_RE = /^(בבניה|קיימת לפחות תעודת גמר|קיים אכלוס)/;
 // סוגי צווי מבנה מסוכן — לפי עד כמה הם קרובים להריסה בפועל.
 const DANGER_WEAK_RE = /אטימה|קירות תומכים|נכס עירוני|סעיף 9/;
 const DANGER_DEMOLISH_RE = /הריס/;

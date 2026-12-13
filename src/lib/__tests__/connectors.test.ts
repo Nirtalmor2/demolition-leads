@@ -70,14 +70,14 @@ describe("connector toLead output is schema-valid", () => {
       ShemMitcham: "מתחם הנביאים",
       Yeshuv: "חולון",
       TeurMaslul: "רשויות",
-      codeStatusHarashut: 3,
+      codeStatusHarashut: 4,
       yachadMutzaRashut: 480,
       __geometry: null,
     });
     expect(NormalizedLeadSchema.safeParse(lead).success).toBe(true);
     expect(lead?.stage).toBe("APPROVED");
     expect(lead?.units).toBe(480);
-    expect(lead?.sourceStatus).toBe("מאושרת לפני מימוש");
+    expect(lead?.sourceStatus).toBe("מאושרת במימוש");
   });
 
   it("dangerous buildings", () => {
@@ -113,5 +113,45 @@ describe("connector toLead output is schema-valid", () => {
   it("returns null without an id", () => {
     expect(urbanRenewalConnector.toLead({})).toBeNull();
     expect(demolitionPermitConnector.toLead({ addresses: "x" })).toBeNull();
+  });
+});
+
+describe("source relevance filters", () => {
+  it("urban renewal: only complexes in execution", () => {
+    const base = { MisparProject: 1, ShemMitcham: "מתחם", __geometry: null };
+    for (const code of [1, 2, 3, null]) {
+      expect(urbanRenewalConnector.toLead({ ...base, codeStatusHarashut: code })).toBeNull();
+      expect(urbanRenewalConnector.isStillRelevant!({ ...base, codeStatusHarashut: code })).toBe(false);
+    }
+    expect(urbanRenewalConnector.isStillRelevant!({ ...base, codeStatusHarashut: 4 })).toBe(true);
+  });
+
+  it("dangerous buildings: only demolition orders and order 7", () => {
+    const fields = { id: "UniqueId", address: "t_ktovet", orderType: "t_tzav" };
+    const keep = ["הודעה לפי סעיף 4 - הריסה", "צו 7 - הריסה מיידית", "צו 7 - פינוי מיידי", "צו 7 - ביצוע עבודות מיידי"];
+    const drop = ["צו 3 - בדיקת מהנדס פרטי", "הודעה לפי סעיף 3", "הודעה לפי סעיף 4 - אטימה", "הודעה לפי 3 קירות תומכים", ""];
+    for (const t of keep) {
+      const raw = { UniqueId: "A", t_tzav: t, __city: "תל אביב-יפו", __fields: fields, __geometry: null };
+      expect(dangerousBuildingsConnector.toLead(raw)).not.toBeNull();
+      expect(dangerousBuildingsConnector.isStillRelevant!({ UniqueId: "A", t_tzav: t })).toBe(true);
+    }
+    for (const t of drop) {
+      const raw = { UniqueId: "A", t_tzav: t, __city: "תל אביב-יפו", __fields: fields, __geometry: null };
+      expect(dangerousBuildingsConnector.toLead(raw)).toBeNull();
+      expect(dangerousBuildingsConnector.isStillRelevant!({ UniqueId: "A", t_tzav: t })).toBe(false);
+    }
+  });
+
+  it("demolition permit: new-build requests with demolition only in the text", () => {
+    const base = { request_num: "1", sug_bakasha: 'בניה חדשה בנייה חדשה תמ"א 38', __geometry: null };
+    expect(
+      demolitionPermitConnector.toLead({ ...base, tochen_bakasha: 'הריסה: מספר קומות להריסה: 7, שטח הריסה (מ"ר): 1999.65' })
+    ).not.toBeNull();
+    expect(
+      demolitionPermitConnector.toLead({ ...base, tochen_bakasha: 'הריסה: מספר קומות להריסה: 0, שטח הריסה (מ"ר): 0' })
+    ).toBeNull();
+    expect(
+      demolitionPermitConnector.toLead({ ...base, sug_bakasha: "תוספות בניה הריסה", tochen_bakasha: "" })
+    ).not.toBeNull();
   });
 });
