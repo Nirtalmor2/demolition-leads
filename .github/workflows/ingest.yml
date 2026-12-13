@@ -1,25 +1,54 @@
-# טריגר חיצוני יומי ל-ingest (חלופה ל-Vercel Cron, לכל אירוח).
-# מגדירים שני Secrets ב-repo: INGEST_URL (כתובת הדיפלוי) ו-CRON_SECRET (אם הוגדר).
+# גיבוי ל-Vercel Cron: בודק מתי רץ ה-ingest האחרון, ומריץ אותו רק אם הוא ישן מ-20 שעות.
+# כך אין ריצות כפולות, ואם Vercel Cron נכשל — הנתונים עדיין מתעדכנים באותו יום.
+# Secrets נדרשים ב-repo: CRON_SECRET (חובה), INGEST_URL (אופציונלי).
 name: daily-ingest
 
 on:
   schedule:
-    - cron: "0 3 * * *" # 03:00 UTC יומי
-  workflow_dispatch: {} # הרצה ידנית מה-UI
+    - cron: "0 6 * * *" # 06:00 UTC — שלוש שעות אחרי Vercel Cron
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "להריץ גם אם ה-ingest האחרון עדכני"
+        type: boolean
+        default: false
+
+permissions:
+  actions: write # keepalive: מאפשר להפעיל מחדש את ה-workflow
 
 jobs:
   ingest:
     runs-on: ubuntu-latest
     env:
       INGEST_URL: ${{ secrets.INGEST_URL || 'https://demolition-leads.vercel.app' }}
-      CRON_SECRET: ${{ secrets.CRON_SECRET || '' }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      MAX_AGE_HOURS: "20"
     steps:
-      - name: Trigger ingest endpoint
+      - name: Check last ingest
+        id: check
         run: |
-          auth_args=()
-          if [ -n "$CRON_SECRET" ]; then
-            auth_args=(-H "Authorization: Bearer $CRON_SECRET")
+          status=$(curl -sS --fail-with-body --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" "$INGEST_URL/api/cron/status")
+          echo "status: $status"
+          age=$(echo "$status" | jq -r '.ageHours // 9999')
+          if [ "${{ inputs.force }}" = "true" ] || awk "BEGIN{exit !($age > $MAX_AGE_HOURS)}"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Last ingest is ${age}h old — skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 
-          curl -sS -X GET "$INGEST_URL/api/cron/ingest" "${auth_args[@]}" \
-            --max-time 290 --fail-with-body
+      - name: Trigger ingest endpoint
+        if: steps.check.outputs.run == 'true'
+        run: |
+          curl -sS -X GET "$INGEST_URL/api/cron/ingest" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            --max-time 310 --fail-with-body
+
+      # GitHub מכבה workflows מתוזמנים אחרי 60 יום בלי פעילות ב-repo.
+      # הפעלה מחדש דרך ה-API מאפסת את המונה (בלי commit).
+      - name: Keepalive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable ingest.yml --repo "$GITHUB_REPOSITORY" || true

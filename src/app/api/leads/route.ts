@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     : null;
 
   try {
-    const [leads, total, totalUrgent, totalChanged, lastRun] = await Promise.all([
+    const [leads, total, totalUrgent, totalChanged] = await Promise.all([
       prisma.lead.findMany({
         where,
         orderBy: buildLeadOrder(sp),
@@ -77,18 +77,12 @@ export async function GET(req: NextRequest) {
       prisma.lead.count({ where }),
       prisma.lead.count({ where: { AND: [where, { score: { gte: 85 } }] } }),
       changedWhere ? prisma.lead.count({ where: changedWhere }) : Promise.resolve(0),
-      prisma.ingestRun.findFirst({
-        where: { finished: { not: null } },
-        orderBy: { finished: "desc" },
-        select: { finished: true },
-      }),
     ]);
 
     return NextResponse.json({
       total,
       totalUrgent,
       totalChanged,
-      lastIngestAt: lastRun?.finished ?? null,
       count: leads.length,
       leads: leads.map(({ dupes, ...l }) => ({ ...l, related: dupes })),
     });
@@ -99,7 +93,6 @@ export async function GET(req: NextRequest) {
         total: 0,
         totalUrgent: 0,
         totalChanged: 0,
-        lastIngestAt: null,
         count: 0,
         leads: [],
         warning: "database-unavailable",

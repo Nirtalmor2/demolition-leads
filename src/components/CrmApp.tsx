@@ -9,6 +9,8 @@ import { LeadDrawer } from "./LeadDrawer";
 import { Spinner } from "./ui";
 import { RefreshIcon } from "./icons";
 import { useVisitSince, fmtDateTime } from "./changes";
+import { IngestStatusBadge } from "./IngestStatusBadge";
+import type { IngestStatusDTO } from "@/lib/ingestStatus";
 import {
   Building2,
   AlertTriangle,
@@ -17,7 +19,6 @@ import {
   Table,
   ClipboardList,
   Sparkles,
-  DatabaseZap,
 } from "lucide-react";
 
 import type { ComponentType } from "react";
@@ -65,13 +66,21 @@ export function CrmApp() {
   const [total, setTotal] = useState(0);
   const [totalUrgent, setTotalUrgent] = useState(0);
   const [totalChanged, setTotalChanged] = useState(0);
-  const [lastIngestAt, setLastIngestAt] = useState<string | null>(null);
+  const [ingest, setIngest] = useState<IngestStatusDTO | null>(null);
   const since = useVisitSince();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
+  }, []);
+
+  // מצב ה-ingest — פעם אחת בפתיחה (לא בכל דפדוף).
+  useEffect(() => {
+    fetch("/api/meta", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d?.ingest && setIngest(d.ingest))
+      .catch(() => {});
   }, []);
 
   const fetchLeads = useCallback(
@@ -86,7 +95,6 @@ export function CrmApp() {
       setTotal(data.total ?? 0);
       setTotalUrgent(data.totalUrgent ?? 0);
       setTotalChanged(data.totalChanged ?? 0);
-      setLastIngestAt(data.lastIngestAt ?? null);
       setLoading(false);
     },
     [since]
@@ -256,14 +264,7 @@ export function CrmApp() {
                 </div>
 
                 {/* Last ingest badge */}
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/[0.12] px-3 py-1 text-xs text-white/70 backdrop-blur-sm"
-                  title="מועד המשיכה האחרונה מהמקורות"
-                >
-                  <DatabaseZap className="w-3 h-3" />
-                  עדכון מהמקורות:{" "}
-                  {lastIngestAt ? fmtDateTime(lastIngestAt) : "—"}
-                </span>
+                <IngestStatusBadge status={ingest} />
 
                 {/* Glass clock badge */}
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/[0.12] px-3 py-1 text-xs text-white/70 font-mono backdrop-blur-sm">
