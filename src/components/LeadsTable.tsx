@@ -1,4 +1,5 @@
 "use client";
+import { memo } from "react";
 import type { LeadDTO } from "@/lib/types";
 import type { Filters } from "./FilterBar";
 import { ScoreBadge, SourceBadge, StageBadge, STATUS_LABELS } from "./ui";
@@ -52,7 +53,7 @@ function SortHeader({
   );
 }
 
-export function LeadsTable({
+function LeadsTableImpl({
   leads,
   filters,
   onChange,
@@ -318,3 +319,6 @@ export function LeadsTable({
     </div>
   );
 }
+
+/** memo: לא מרנדר מחדש כשרק חלקים אחרים באפליקציה משתנים (כותרת, תג סטטוס וכו'). */
+export const LeadsTable = memo(LeadsTableImpl);

@@ -43,10 +43,14 @@
    ```
    vercel
    ```
-4. הגדר את כתובת המסד גם ב-Vercel (הדבק את אותה כתובת מ-Neon כשיתבקש):
+4. הגדר את משתני הסביבה ב-Vercel (ראו טבלה ב-README):
    ```
    vercel env add DATABASE_URL production
+   vercel env add APP_PASSWORD production
+   vercel env add SESSION_SECRET production
+   vercel env add CRON_SECRET production
    ```
+   בלי `APP_PASSWORD` ו-`SESSION_SECRET` אי אפשר להיכנס למערכת.
 5. העלאה לאוויר (פרודקשן):
    ```
    vercel --prod
@@ -57,7 +61,9 @@
 
 ## עדכון יומי אוטומטי
 - כבר מוגדר ב-[`vercel.json`](vercel.json) — Vercel ירענן את הנתונים כל יום ב-03:00.
-- ה-cron הזה דורש מסלול **Vercel Pro**. במסלול החינמי הוא עלול להיקטע.
+- במסלול Hobby מותר cron אחד ביום — מספיק. ריצה מלאה לוקחת 10–70 שניות (מגבלה: 300).
+- גיבוי: GitHub Action שרץ ב-06:00 UTC רק אם ה-ingest האחרון ישן מ-20 שעות.
+  דורש Secret בשם `CRON_SECRET` ב-GitHub (Settings → Secrets → Actions), עם אותו ערך כמו ב-Vercel.
 - **חלופה פשוטה וחינמית:** בכל פעם שתרצה לרענן נתונים, הרץ מהמחשב שלך:
   ```
   npm run ingest
@@ -65,7 +71,8 @@
   זה מעדכן ישירות את המסד בענן, והאתר יציג את העדכון מיד.
 
 ## הערות
-- אם תרצה להגן על הרצת ה-cron בסוד: הוסף `CRON_SECRET` גם ב-`.env` וגם ב-Vercel
-  (`vercel env add CRON_SECRET production`).
+- `CRON_SECRET` חובה בייצור — בלעדיו ה-cron מחזיר 500.
+- שינוי סכמה: migration חדשה ב-`prisma/migrations/` + עדכון `src/app/api/admin/init/route.ts`,
+  ואז `GET /api/admin/init?token=<ADMIN_TOKEN>` אחרי הפריסה.
 - לפיתוח מקומי ללא ענן: יש `docker compose up -d` שמרים Postgres מקומי (ראו `docker-compose.yml`).
 - העלאות עתידיות של שינויים: פשוט הרץ שוב `vercel --prod`.

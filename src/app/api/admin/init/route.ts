@@ -1,4 +1,4 @@
-// GET /api/admin/init?token=... — יצירת סכמת ה-DB פעם אחת מתוך ה-runtime של Vercel
+// GET /api/admin/init?token=<ADMIN_TOKEN> — יצירת סכמת ה-DB פעם אחת מתוך ה-runtime של Vercel
 // (ה-runtime מגיע ל-Neon; ה-build ורשת מקומית חסומים בפורט 5432). אידמפוטנטי.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -118,8 +118,12 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
 ];
 
 export async function GET(req: NextRequest) {
+  // ADMIN_TOKEN חובה — אין ברירת מחדל בקוד (ה-repo ציבורי). בנוסף נדרש session (proxy).
+  const expected = process.env.ADMIN_TOKEN;
+  if (!expected) {
+    return NextResponse.json({ error: "ADMIN_TOKEN is not configured" }, { status: 503 });
+  }
   const token = req.nextUrl.searchParams.get("token");
-  const expected = process.env.ADMIN_TOKEN || "niro-setup";
   if (token !== expected) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }

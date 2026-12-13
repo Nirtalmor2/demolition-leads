@@ -177,12 +177,14 @@ export function LeadDrawer({
   const [pullErr, setPullErr] = useState<string | null>(null);
   const [showManual, setShowManual] = useState(false);
   const [madlanMiss, setMadlanMiss] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
+  // הקומפוננטה מקבלת key=leadId מההורה — כל ליד מתחיל ממצב נקי (בלי setState סינכרוני כאן).
   useEffect(() => {
     let alive = true;
-    setLead(null);
     fetch(`/api/leads/${leadId}`)
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((d) => {
         if (!alive) return;
         setLead(d.lead);
@@ -190,7 +192,8 @@ export function LeadDrawer({
         setAssignee(d.lead.assignee ?? "");
         // רישום צפייה (השרת כותב לכל היותר פעם בשעה)
         fetch(`/api/leads/${leadId}/view`, { method: "POST" }).catch(() => {});
-      });
+      })
+      .catch(() => alive && setLoadError(true));
     return () => {
       alive = false;
     };
@@ -206,15 +209,21 @@ export function LeadDrawer({
 
   const patch = async (body: Record<string, unknown>) => {
     setSaving(true);
-    const r = await fetch(`/api/leads/${leadId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const d = await r.json();
-    if (d.lead) setLead((prev) => ({ ...(prev as LeadDTO), ...d.lead }));
+    setSaveError(null);
+    try {
+      const r = await fetch(`/api/leads/${leadId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.lead) throw new Error(d.error ?? `HTTP ${r.status}`);
+      setLead((prev) => ({ ...(prev as LeadDTO), ...d.lead }));
+      onChanged();
+    } catch {
+      setSaveError("השמירה נכשלה — נסו שוב.");
+    }
     setSaving(false);
-    onChanged();
   };
 
   const pull = async (body: Record<string, unknown>) => {
@@ -259,21 +268,37 @@ export function LeadDrawer({
   const addNote = async () => {
     if (!noteText.trim()) return;
     setSaving(true);
-    const r = await fetch(`/api/leads/${leadId}/notes`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ body: noteText }),
-    });
-    const d = await r.json();
-    if (d.note) setNotes((n) => [d.note, ...n]);
-    setNoteText("");
+    setSaveError(null);
+    try {
+      const r = await fetch(`/api/leads/${leadId}/notes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: noteText }),
+      });
+      const d = await r.json();
+      if (!r.ok || !d.note) throw new Error(d.error ?? `HTTP ${r.status}`);
+      setNotes((n) => [d.note, ...n]);
+      setNoteText("");
+      onChanged();
+    } catch {
+      setSaveError("שמירת ההערה נכשלה — הטקסט נשמר בתיבה, נסו שוב.");
+    }
     setSaving(false);
-    onChanged();
   };
 
   return (
     <aside className="flex h-full w-[340px] shrink-0 flex-col overflow-y-auto border-l border-white/10 bg-dashboard-card animate-slide-in lg:w-[400px]">
-      {!lead ? (
+      {loadError ? (
+        <div role="alert" className="flex flex-col items-center gap-3 p-8 text-center">
+          <p className="text-sm text-red-200">טעינת הליד נכשלה.</p>
+          <button
+            onClick={onClose}
+            className="cursor-pointer rounded-md bg-white/10 px-4 py-2 text-sm text-white hover:bg-white/20"
+          >
+            סגירה
+          </button>
+        </div>
+      ) : !lead ? (
         <div className="p-8 text-center text-sm text-white/50">טוען…</div>
       ) : (
         <>
@@ -302,6 +327,12 @@ export function LeadDrawer({
               <p className="rounded-lg border border-slate-500/30 bg-slate-500/10 p-3 text-xs text-slate-300">
                 הליד לא מופיע במקור המידע מאז {fmt(lead.missingSince)} — ייתכן
                 שהתכנית/הבקשה בוטלה, נסגרה או שהמקור הסיר אותה.
+              </p>
+            )}
+
+            {saveError && (
+              <p role="alert" className="rounded-lg border border-red-400/30 bg-red-500/10 p-3 text-xs text-red-200">
+                {saveError}
               </p>
             )}
 

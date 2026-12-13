@@ -61,7 +61,6 @@ export function CrmApp() {
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [now, setNow] = useState(new Date());
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(25);
   const [total, setTotal] = useState(0);
@@ -69,13 +68,10 @@ export function CrmApp() {
   const [totalChanged, setTotalChanged] = useState(0);
   const [ingest, setIngest] = useState<IngestStatusDTO | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const since = useVisitSince();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(t);
-  }, []);
 
   // מצב ה-ingest — פעם אחת בפתיחה (לא בכל דפדוף).
   useEffect(() => {
@@ -88,67 +84,109 @@ export function CrmApp() {
       .catch(() => {});
   }, []);
 
+  const abortRef = useRef<AbortController | null>(null);
+
   const fetchLeads = useCallback(
     async (f: Filters, pg: number, sz: number) => {
+      // ביטול בקשה קודמת — כדי שתשובה ישנה לא תדרוס סינון חדש.
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
       setLoading(true);
-      const res = await fetch(
-        `/api/leads?${buildQuery(f, sz, pg * sz, since)}`,
-        { cache: "no-store" }
-      );
-      const data = await res.json();
-      setLeads(data.leads ?? []);
-      setTotal(data.total ?? 0);
-      setTotalUrgent(data.totalUrgent ?? 0);
-      setTotalChanged(data.totalChanged ?? 0);
-      setLoading(false);
+      setLoadError(null);
+      try {
+        const res = await fetch(
+          `/api/leads?${buildQuery(f, sz, pg * sz, since)}`,
+          { cache: "no-store", signal: ctrl.signal }
+        );
+        if (res.status === 401) {
+          window.location.assign("/login");
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data.warning === "database-unavailable") {
+          setLoadError("מסד הנתונים לא זמין כרגע. נסו לרענן בעוד רגע.");
+        }
+        setLeads(data.leads ?? []);
+        setTotal(data.total ?? 0);
+        setTotalUrgent(data.totalUrgent ?? 0);
+        setTotalChanged(data.totalChanged ?? 0);
+        setLoading(false);
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        setLoadError("טעינת הלידים נכשלה. בדקו את החיבור ונסו שוב.");
+        setLoading(false);
+      }
     },
     [since]
+  );
+
+  const reload = useCallback(
+    () => fetchLeads(filters, page, pageSize),
+    [fetchLeads, filters, page, pageSize]
   );
 
   useEffect(() => {
     if (!since) return; // ממתינים לחישוב "מאז הביקור הקודם" (צד לקוח)
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(
-      () => fetchLeads(filters, page, pageSize),
-      300
-    );
+    debounceRef.current = setTimeout(reload, 300);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [filters, page, pageSize, fetchLeads, since]);
+  }, [reload, since]);
 
   const stats = useMemo(() => ({
     total,
     urgent: totalUrgent,
   }), [total, totalUrgent]);
 
-  const onStatusChange = async (id: string, status: LeadStatus) => {
+  const onStatusChange = useCallback(async (id: string, status: LeadStatus) => {
+    let previous: LeadStatus | undefined;
     setLeads((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, status } : l))
+      prev.map((l) => {
+        if (l.id !== id) return l;
+        previous = l.status;
+        return { ...l, status };
+      })
     );
-    await fetch(`/api/leads/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-  };
+    try {
+      const r = await fetch(`/api/leads/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    } catch {
+      // החזרה למצב הקודם + הודעה
+      if (previous) {
+        const back = previous;
+        setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status: back } : l)));
+      }
+      setToast("שמירת הסטטוס נכשלה — השינוי בוטל.");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  const handleFilterChange = (next: Filters) => {
+  const handleFilterChange = useCallback((next: Filters) => {
     setFilters(next);
     setPage(0);
-  };
+  }, []);
 
-  const clock = now.toLocaleTimeString("he-IL", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const today = now.toLocaleDateString("he-IL", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const handlePageSizeChange = useCallback((sz: number) => {
+    setPageSize(sz);
+    setPage(0);
+  }, []);
+
+  const closeDrawer = useCallback(() => setSelectedId(null), []);
+
 
   return (
     <div className="min-h-screen bg-dashboard-bg">
@@ -271,17 +309,14 @@ export function CrmApp() {
                 {/* Last ingest badge */}
                 <IngestStatusBadge status={ingest} />
 
-                {/* Glass clock badge */}
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/[0.12] px-3 py-1 text-xs text-white/70 font-mono backdrop-blur-sm">
-                  <Clock className="w-3 h-3" />
-                  {clock} · {today}
-                </span>
+                {/* Glass clock badge — קומפוננטה נפרדת, כדי שהשעון לא ירנדר את כל האפליקציה */}
+                <HeaderClock />
 
                 <UserMenu name={userName} />
 
                 {/* Refresh button */}
                 <button
-                  onClick={() => fetchLeads(filters, page, pageSize)}
+                  onClick={reload}
                   className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-white/20 bg-white/5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
                   aria-label="רענון"
                   title="רענון"
@@ -360,16 +395,27 @@ export function CrmApp() {
           <div className="flex rounded-xl border border-white/10 bg-dashboard-card overflow-hidden mt-4 animate-fade-in">
             {selectedId && (
               <LeadDrawer
+                key={selectedId}
                 leadId={selectedId}
-                onClose={() => setSelectedId(null)}
-                onChanged={() => fetchLeads(filters, page, pageSize)}
+                onClose={closeDrawer}
+                onChanged={reload}
                 onSelect={setSelectedId}
                 since={since}
               />
             )}
 
             <div className="relative min-w-0 flex-1 overflow-hidden">
-              {loading ? (
+              {loadError && !loading ? (
+                <div role="alert" className="flex flex-col items-center gap-3 p-10 text-center">
+                  <p className="text-sm text-red-200">{loadError}</p>
+                  <button
+                    onClick={reload}
+                    className="cursor-pointer rounded-md bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/20"
+                  >
+                    נסה שוב
+                  </button>
+                </div>
+              ) : loading ? (
                 <Spinner />
               ) : view === "table" ? (
                 <LeadsTable
@@ -382,10 +428,7 @@ export function CrmApp() {
                   total={total}
                   totalPages={totalPages}
                   onPageChange={setPage}
-                  onPageSizeChange={(sz) => {
-                    setPageSize(sz);
-                    setPage(0);
-                  }}
+                  onPageSizeChange={handlePageSizeChange}
                   since={since}
                 />
               ) : (
@@ -400,7 +443,35 @@ export function CrmApp() {
           </div>
         </div>
       </main>
+
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-6 z-[70] rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl animate-fade-in"
+        >
+          {toast}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** שעון בכותרת — מתעדכן כל 30 שניות ומרנדר רק את עצמו. */
+function HeaderClock() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    tick();
+    const t = setInterval(tick, 30_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!now) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/[0.12] px-3 py-1 text-xs text-white/70 font-mono tabular-nums backdrop-blur-sm">
+      <Clock className="w-3 h-3" />
+      {now.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })} ·{" "}
+      {now.toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", year: "numeric" })}
+    </span>
   );
 }
 

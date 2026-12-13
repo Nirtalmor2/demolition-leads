@@ -55,7 +55,7 @@ fetchRaw() → toLead() → validate(zod) → geo(proj4 ITM→WGS84) → score()
 | הוכרז מסוכן | 90 | אדום |
 | תכנית מאושרת | 60 | ענבר |
 | תכנית שהופקדה | 50 | כחול |
-| תכנון מוקדם | 30 | אפור |
+| תכנון מוקדם | 20 | אפור |
 
 בונוס קטן לפי מס' יח"ד (תקרה 100).
 
@@ -63,9 +63,40 @@ fetchRaw() → toLead() → validate(zod) → geo(proj4 ITM→WGS84) → score()
 
 `GET /api/cron/ingest` מריץ את כל ה-connectors + dedup ורושם ל-`IngestRun`.
 
-- **Vercel Cron:** מוגדר ב-[`vercel.json`](vercel.json) — יומי ב-03:00.
-- **GitHub Actions:** [`.github/workflows/ingest.yml`](.github/workflows/ingest.yml) — חלופה לכל אירוח.
-- אבטחה אופציונלית: הגדרת `CRON_SECRET` ב-env מחייבת `Authorization: Bearer <secret>`.
+- **Vercel Cron (ראשי):** מוגדר ב-[`vercel.json`](vercel.json) — יומי ב-03:00 UTC.
+- **GitHub Actions (גיבוי):** [`.github/workflows/ingest.yml`](.github/workflows/ingest.yml) — ב-06:00 UTC בודק את
+  `GET /api/cron/status` ומריץ ingest רק אם הריצה האחרונה ישנה מ-20 שעות. כולל keepalive נגד כיבוי אחרי 60 יום.
+- `CRON_SECRET` **חובה בייצור** — `Authorization: Bearer <secret>`. צריך להגדיר אותו גם ב-Vercel וגם כ-Secret ב-GitHub.
+- בממשק: תג "עדכון מהמקורות" הופך אדום כשהנתונים ישנים מ-30 שעות או כשמקור נכשל; לחיצה מציגה פירוט לכל מקור.
+
+## כניסה למערכת
+
+לוגין פשוט: סיסמה משותפת + שם. אין חשבונות משתמש.
+
+- הסיסמה נשמרת **רק** במשתנה הסביבה `APP_PASSWORD` (לא בקוד — ה-repo ציבורי).
+- `SESSION_SECRET` (32+ תווים אקראיים) חותם את ה-cookie. החלפה שלו מנתקת את כולם.
+- כל כניסה (כולל ניסיונות כושלים) נרשמת בטבלה `LoginEvent`; אייקון "כניסות אחרונות" בכותרת מציג אותן.
+- אחרי 5 ניסיונות כושלים מאותה IP ב-15 דקות — חסימה זמנית.
+- השם משמש כמחבר הערות וכמבצע שינויי סטטוס/הקצאה (היסטוריית הליד).
+- ההגנה פעילה בכל הסביבות (ייצור, preview ופיתוח מקומי).
+
+## משתני סביבה
+
+| משתנה | חובה | תיאור |
+|---|---|---|
+| `DATABASE_URL` | כן | מחרוזת חיבור ל-Neon |
+| `APP_PASSWORD` | כן | הסיסמה המשותפת לכניסה |
+| `SESSION_SECRET` | כן | סוד לחתימת ה-cookie (32+ תווים) |
+| `CRON_SECRET` | כן (ייצור) | הגנה על `/api/cron/*` |
+| `ADMIN_TOKEN` | לנקודות admin | `GET /api/admin/init`, `POST /api/admin/purge` (בנוסף ל-session) |
+| `RESEND_API_KEY`, `DIGEST_TO`, `DIGEST_FROM` | לא | מייל יומי על לידים חמים (ראו למטה) |
+
+## בדיקות
+
+```
+npm test
+```
+בדיקות יחידה (vitest) ל-connectors, טביעת האצבע, הקיבוץ החוצה-מקורות וה-session.
 
 ## Roadmap (אחרי POC)
 

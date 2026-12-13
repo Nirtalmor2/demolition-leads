@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, memo } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -101,7 +101,7 @@ function Column({
   );
 }
 
-export function KanbanBoard({
+function KanbanBoardImpl({
   leads,
   onSelect,
   onStatusChange,
@@ -157,3 +157,6 @@ export function KanbanBoard({
     </DndContext>
   );
 }
+
+/** memo: לא מרנדר מחדש כשרק חלקים אחרים באפליקציה משתנים (כותרת, תג סטטוס וכו'). */
+export const KanbanBoard = memo(KanbanBoardImpl);
