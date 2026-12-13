@@ -257,12 +257,12 @@ export function CrmApp() {
           {sidebarOpen && (
             <div className="absolute bottom-0 left-0 right-0 flex flex-col items-center gap-1.5 border-t border-white/10 px-4 py-3">
               <img
-                src="/NiroLogo.png"
+                src="/niro-logo.png"
                 alt="Niro"
-                width={32}
-                height={32}
+                width={480}
+                height={202}
                 loading="lazy"
-                className="h-8 w-auto"
+                className="h-9 w-auto"
               />
               <p className="text-[10px] text-white/30">
                 כל הזכויות שמורות © {new Date().getFullYear()}
