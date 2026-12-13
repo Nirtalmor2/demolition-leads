@@ -1,8 +1,9 @@
 "use client";
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
 import type { LeadDTO } from "@/lib/types";
 import type { Filters } from "./FilterBar";
 import { ScoreBadge, SourceBadge, StageBadge, STATUS_LABELS } from "./ui";
+import { ScoreGuideButton } from "./ScoreGuide";
 import { SortIcon, PinIcon } from "./icons";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, SearchX } from "lucide-react";
 import { ChangeBadges, RelatedSources } from "./changes";
@@ -22,7 +23,9 @@ function SortHeader({
   filters,
   onSort,
   className = "",
+  thRef,
 }: {
+  thRef?: React.Ref<HTMLTableCellElement>;
   label: string;
   field?: string;
   filters: Filters;
@@ -34,6 +37,7 @@ function SortHeader({
   if (!field) return <th scope="col" className={th}>{label}</th>;
   return (
     <th
+      ref={thRef}
       scope="col"
       className={th}
       aria-sort={active ? (filters.dir === "asc" ? "ascending" : "descending") : "none"}
@@ -125,6 +129,36 @@ function LeadsTableImpl({
   selectedId?: string | null;
   loading?: boolean;
 }) {
+  // כפתור "איך מחושב הציון" בשורת הייצוא — ממוקם בדיוק מעל כותרת העמודה "דחיפות".
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const scoreThRef = useRef<HTMLTableCellElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [guideRight, setGuideRight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const bar = toolbarRef.current;
+    const th = scoreThRef.current;
+    const scroller = scrollRef.current;
+    if (!bar || !th || !scroller) return;
+    const place = () => {
+      if (!th.offsetParent) return setGuideRight(null); // מובייל: הטבלה מוסתרת
+      const label = (th.querySelector("button") ?? th).getBoundingClientRect();
+      setGuideRight(bar.getBoundingClientRect().right - (label.left + label.right) / 2);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(bar);
+    ro.observe(th);
+    const table = th.closest("table");
+    if (table) ro.observe(table);
+    scroller.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
+    return () => {
+      ro.disconnect();
+      scroller.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [leads]); // רוחבי העמודות משתנים עם הנתונים
+
   const onSort = (field: string) => {
     const dir =
       filters.sort === field && filters.dir === "desc" ? "asc" : "desc";
@@ -153,7 +187,7 @@ function LeadsTableImpl({
   return (
     <div className={`flex h-full flex-col transition-opacity duration-150 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
       {/* Export toolbar */}
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
+      <div ref={toolbarRef} className="relative flex items-center justify-between border-b border-white/10 px-4 py-2">
         <div className="flex items-center gap-2">
           <a
             href={exportUrl}
@@ -167,6 +201,13 @@ function LeadsTableImpl({
             {total.toLocaleString("he-IL")} רשומות
           </span>
         </div>
+        {guideRight === null ? (
+          <ScoreGuideButton size="sm" />
+        ) : (
+          <div className="absolute top-1/2 -translate-y-1/2 translate-x-1/2" style={{ right: guideRight }}>
+            <ScoreGuideButton size="sm" />
+          </div>
+        )}
       </div>
 
       {/* מובייל: כרטיסים */}
@@ -177,7 +218,7 @@ function LeadsTableImpl({
       </ul>
 
       {/* דסקטופ: טבלה עם כותרת דביקה (גלילה פנימית) */}
-      <div className="hidden max-h-[calc(100vh-15rem)] min-h-[20rem] flex-1 overflow-auto overscroll-contain md:block">
+      <div ref={scrollRef} className="hidden max-h-[calc(100vh-15rem)] min-h-[20rem] flex-1 overflow-auto overscroll-contain md:block">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">רשימת לידים. Enter על שורה פותח את פרטי הליד.</caption>
           <thead>
@@ -193,6 +234,7 @@ function LeadsTableImpl({
               <SortHeader label="שלב" filters={filters} onSort={onSort} />
               <SortHeader
                 label="דחיפות"
+                thRef={scoreThRef}
                 field="score"
                 filters={filters}
                 onSort={onSort}

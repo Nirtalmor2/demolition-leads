@@ -10,6 +10,7 @@ import { RefreshIcon } from "./icons";
 import { useVisitSince, fmtDateTime } from "./changes";
 import { IngestStatusBadge } from "./IngestStatusBadge";
 import { UserMenu } from "./UserMenu";
+import { ScoreGuideButton } from "./ScoreGuide";
 import type { IngestStatusDTO } from "@/lib/ingestStatus";
 import {
   Building2,
@@ -311,6 +312,7 @@ export function CrmApp() {
                 <span className="hidden lg:inline-flex">
                   <HeaderClock />
                 </span>
+                {view !== "table" && <ScoreGuideButton />}
                 <UserMenu name={userName} />
                 <button
                   onClick={reload}
