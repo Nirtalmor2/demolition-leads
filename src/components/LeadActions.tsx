@@ -238,7 +238,7 @@ export function UndoToast({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-4 right-4 z-[70] flex items-center gap-3 overflow-hidden rounded-xl border border-white/10 bg-[#1a1e2e]/95 py-2 pe-2 ps-4 text-sm text-white/90 shadow-[0_16px_40px_-8px_rgb(0_0_0/0.7)] backdrop-blur-md animate-fade-in sm:right-auto sm:min-w-[20rem] md:bottom-4"
+      className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] left-4 right-4 z-[70] flex items-center gap-3 overflow-hidden rounded-xl border border-white/10 bg-[#1a1e2e]/95 py-2 pe-2 ps-4 text-sm text-white/90 shadow-[0_16px_40px_-8px_rgb(0_0_0/0.7)] backdrop-blur-md animate-fade-in sm:right-auto sm:min-w-[20rem] md:bottom-4"
     >
       <Ban aria-hidden className="h-4 w-4 shrink-0 text-white/45" />
       <span className="flex-1">{message}</span>

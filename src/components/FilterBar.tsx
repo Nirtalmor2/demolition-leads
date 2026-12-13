@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Field, Select } from "./ui";
 import { SearchIcon } from "./icons";
+import { SlidersHorizontal } from "lucide-react";
 import {
   ACTIVE_SOURCES,
   LEAD_STATUSES,
@@ -57,23 +58,30 @@ export function FilterBar({
       onClick={() => setOpen((o) => !o)}
       aria-expanded={open}
       aria-controls="lead-filters"
-      className="pressable mb-3 flex h-11 w-full items-center justify-between rounded-xl border border-white/10 bg-dashboard-card px-4 text-sm text-white/80 sm:hidden"
+      className="pressable mb-3 flex h-12 w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.04] pe-1.5 ps-4 text-right text-sm text-white/55 sm:hidden"
     >
-      <span className="inline-flex items-center gap-2">
-        <SearchIcon aria-hidden className="text-white/50" />
-        סינון וחיפוש
+      <SearchIcon aria-hidden className="shrink-0 text-white/45" />
+      <span className="flex-1 truncate">
+        {filters.q ? <span className="text-white/90">{filters.q}</span> : "חיפוש כתובת, עיר, גוש/חלקה…"}
+      </span>
+      <span
+        className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors ${
+          open || activeCount > 0 ? "bg-[var(--dashboard-accent)]/30 text-white" : "bg-white/[0.06] text-white/60"
+        }`}
+      >
+        <SlidersHorizontal aria-hidden className="h-4 w-4" />
         {activeCount > 0 && (
-          <span className="rounded-full bg-[var(--dashboard-accent)]/25 px-2 py-0.5 text-xs tabular-nums text-white">
+          <span className="absolute -left-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--dashboard-accent)] px-1 text-[10px] font-bold tabular-nums text-white">
             {activeCount}
           </span>
         )}
       </span>
-      <span aria-hidden className={`text-white/40 transition-transform duration-200 ${open ? "rotate-180" : ""}`}>⌄</span>
+      <span className="sr-only">סינון וחיפוש</span>
     </button>
     <search
       id="lead-filters"
       aria-label="סינון לידים"
-      className={`mb-3 ${open ? "grid" : "hidden"} grid-cols-2 items-center gap-2 rounded-xl border border-white/10 bg-dashboard-card px-3 py-2 animate-fade-in sm:flex sm:flex-wrap sm:px-3`}
+      className={`mb-3 ${open ? "grid" : "hidden"} grid-cols-2 items-center gap-2 rounded-2xl border border-white/10 bg-dashboard-card p-3 sm:rounded-xl sm:py-2 animate-fade-in sm:flex sm:flex-wrap sm:px-3`}
     >
       <div className="col-span-2 sm:col-span-1">
       <Field hideLabel label="חיפוש חופשי">
@@ -188,8 +196,19 @@ export function ViewTabs({
   value: LeadView;
   onChange: (v: LeadView) => void;
 }) {
+  const index = Math.max(0, VIEW_TABS.findIndex((t) => t.id === value));
   return (
-    <div role="tablist" aria-label="תצוגת לידים" className="flex w-full rounded-lg sm:w-auto border border-white/10 bg-dashboard-card p-1">
+    <div
+      role="tablist"
+      aria-label="תצוגת לידים"
+      className="relative flex w-full rounded-2xl border border-white/[0.08] bg-white/[0.04] p-1 sm:w-auto sm:rounded-lg sm:border-white/10 sm:bg-dashboard-card"
+    >
+      {/* מובייל: מחוון שגולש מתחת ללשונית הפעילה (רוחב שווה לכל לשונית) */}
+      <span
+        aria-hidden
+        className="segment-indicator pointer-events-none absolute inset-y-1 right-1 w-[calc((100%-0.5rem)/3)] rounded-xl sm:hidden"
+        style={{ transform: `translateX(${-index * 100}%)` }}
+      />
       {VIEW_TABS.map((t) => (
         <button
           key={t.id}
@@ -197,9 +216,9 @@ export function ViewTabs({
           aria-selected={value === t.id}
           title={t.hint}
           onClick={() => onChange(t.id)}
-          className={`pressable flex-1 cursor-pointer rounded-md px-3 py-2 text-sm font-medium sm:flex-none sm:px-4 sm:py-1.5 ${
+          className={`pressable relative flex-1 cursor-pointer rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors sm:flex-none sm:rounded-md sm:px-4 sm:py-1.5 sm:font-medium ${
             value === t.id
-              ? "bg-[var(--dashboard-accent)]/25 text-white"
+              ? "text-white sm:bg-[var(--dashboard-accent)]/25"
               : "text-white/50 hover:text-white"
           }`}
         >

@@ -5,7 +5,9 @@ import type { Filters } from "./FilterBar";
 import { AssigneeBadge, ScoreBadge, SourceBadge, StageBadge, STATUS_LABELS } from "./ui";
 import { ScoreGuideButton } from "./ScoreGuide";
 import { SortIcon, PinIcon } from "./icons";
-import { ChevronLeft, ChevronRight, FileSpreadsheet, SearchX } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, MapPin, SearchX } from "lucide-react";
+import { urgencyOf } from "@/lib/leadColors";
+import { ScoreRing } from "./MobileHome";
 import { ChangeBadges, RelatedSources } from "./changes";
 import { IrrelevantButton, menuPosition, type MenuState } from "./LeadActions";
 
@@ -65,6 +67,7 @@ function SortHeader({
 /** כרטיס ליד למסכים צרים (במקום שורת טבלה רחבה). */
 function LeadCard({
   lead: l,
+  index,
   since,
   selected,
   onSelect,
@@ -72,14 +75,20 @@ function LeadCard({
   onMenu,
 }: {
   lead: LeadDTO;
+  index: number;
   since: Date | null;
   selected: boolean;
   onSelect: (id: string) => void;
   onMarkIrrelevant: (id: string) => void;
   onMenu: (s: MenuState) => void;
 }) {
+  const u = urgencyOf(l.score);
   return (
-    <li className="relative">
+    <li
+      className="relative animate-card-in"
+      // כניסה מדורגת — רק לכרטיסים הראשונים, כדי שהרשימה לא "תטפטף"
+      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+    >
       <button
         type="button"
         onClick={() => onSelect(l.id)}
@@ -88,20 +97,42 @@ function LeadCard({
           onMenu({ lead: l, ...menuPosition(e) });
         }}
         aria-current={selected || undefined}
-        className={`pressable flex w-full flex-col gap-2 border-b border-white/5 py-3 ps-4 pe-14 text-right ${
-          selected ? "bg-[var(--dashboard-accent)]/10" : "hover:bg-white/[0.04]"
-        }`}
+        className="lead-card pressable relative flex w-full flex-col gap-3 overflow-hidden rounded-[20px] py-4 pe-4 ps-5 text-right"
       >
-        <div className="flex items-start justify-between gap-3">
-          <span className="line-clamp-2 min-w-0 text-sm font-medium leading-snug text-white">
-            {l.title}
-          </span>
-          <ScoreBadge score={l.score} />
+        {/* פס דחיפות בקצה + זוהר עדין בפינה */}
+        <span
+          aria-hidden
+          className="absolute inset-y-4 right-0 w-1 rounded-l-full"
+          style={{ backgroundColor: u.color, boxShadow: `0 0 12px ${u.color}` }}
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -left-10 -top-10 h-28 w-28 rounded-full opacity-[0.13] blur-2xl"
+          style={{ backgroundColor: u.color }}
+        />
+
+        <div className="relative flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-white">
+              {l.title}
+            </span>
+            <span className="mt-1.5 flex items-center gap-1 text-xs text-white/50">
+              <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0 text-white/35" />
+              <span className="truncate">{l.city ?? "ללא עיר"}</span>
+              {l.sourceDate && (
+                <>
+                  <span aria-hidden className="text-white/20">·</span>
+                  <span className="shrink-0 tabular-nums">{fmtDate(l.sourceDate)}</span>
+                </>
+              )}
+            </span>
+          </div>
+          <ScoreRing score={l.score} />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-white/50">
+
+        <div className="relative flex flex-wrap items-center gap-1.5 pe-10 text-xs">
           <SourceBadge source={l.source} />
           <StageBadge stage={l.stage} />
-          {l.city && <span>{l.city}</span>}
           <AssigneeBadge name={l.assignee} />
           <ChangeBadges lead={l} since={since} />
         </div>
@@ -110,7 +141,7 @@ function LeadCard({
       {l.status !== "IRRELEVANT" && (
         <IrrelevantButton
           onClick={() => onMarkIrrelevant(l.id)}
-          className="absolute bottom-2 left-2 h-11 w-11"
+          className="absolute bottom-1.5 left-1.5 h-11 w-11 rounded-full"
         />
       )}
     </li>
@@ -210,12 +241,12 @@ function LeadsTableImpl({
   return (
     <div className={`flex h-full flex-col transition-opacity duration-150 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
       {/* Export toolbar */}
-      <div ref={toolbarRef} className="relative flex items-center justify-between border-b border-white/10 px-4 py-2">
+      <div ref={toolbarRef} className="relative mb-2.5 flex items-center justify-between px-1 md:mb-0 md:border-b md:border-white/10 md:px-4 md:py-2">
         <div className="flex items-center gap-2">
           <a
             href={exportUrl}
             download
-            className="pressable flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-xs sm:py-1.5 text-white/75 hover:bg-white/10 hover:text-white"
+            className="pressable flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/75 hover:bg-white/10 hover:text-white md:rounded-md md:py-1.5"
           >
             <FileSpreadsheet className="h-4 w-4 text-status-passed" aria-hidden />
             ייצוא לאקסל
@@ -234,10 +265,11 @@ function LeadsTableImpl({
       </div>
 
       {/* מובייל: כרטיסים */}
-      <ul className="md:hidden">
-        {leads.map((l) => (
+      <ul className="flex flex-col gap-2.5 md:hidden">
+        {leads.map((l, i) => (
           <LeadCard
             key={l.id}
+            index={i}
             lead={l}
             since={since}
             selected={l.id === selectedId}
@@ -407,7 +439,7 @@ function LeadsTableImpl({
         </table>
       </div>
       {leads.length === 0 && (
-        <div className="flex flex-col items-center gap-2 p-10 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-[20px] border border-dashed border-white/10 p-10 text-center md:rounded-none md:border-0">
           <SearchX className="h-8 w-8 text-white/25" aria-hidden />
           <p className="text-sm font-medium text-white/70">אין לידים שמתאימים לסינון</p>
           <p className="text-xs text-white/40">נסו לשנות את הסינון, או לעבור ללשונית &quot;הכל&quot;.</p>
@@ -416,7 +448,7 @@ function LeadsTableImpl({
 
       {/* Pagination footer */}
       {total > 0 && (
-        <nav aria-label="דפדוף" className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-3 py-2.5 text-sm sm:px-4">
+        <nav aria-label="דפדוף" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-sm md:mt-0 md:rounded-none md:border-x-0 md:border-b-0 md:border-t-white/10 md:bg-transparent md:px-4">
           <div className="flex items-center gap-3 text-white/50">
             <span className="tabular-nums">
               {from.toLocaleString("he-IL")}–{to.toLocaleString("he-IL")} מתוך{" "}

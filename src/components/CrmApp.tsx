@@ -11,6 +11,7 @@ import { IngestStatusBadge } from "./IngestStatusBadge";
 import { UserMenu } from "./UserMenu";
 import { ScoreGuideButton } from "./ScoreGuide";
 import { LeadContextMenu, UndoToast, type MenuState } from "./LeadActions";
+import { MobileHero } from "./MobileHome";
 import type { IngestStatusDTO } from "@/lib/ingestStatus";
 import {
   Building2,
@@ -298,7 +299,9 @@ export function CrmApp() {
 
 
   return (
-    <div className="min-h-screen min-h-dvh bg-dashboard-bg">
+    <div className="relative isolate min-h-screen min-h-dvh overflow-x-clip bg-dashboard-bg">
+      {/* מובייל: זוהר סביבתי בראש המסך */}
+      <div aria-hidden className="mobile-ambient pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] md:hidden" />
       {/* Sidebar */}
       <aside
         className={`fixed right-0 top-0 bottom-0 z-50 hidden transition-[width] duration-300 ease-[var(--ease-out-strong)] md:block ${
@@ -387,7 +390,7 @@ export function CrmApp() {
       {/* Main */}
       <main
         id="main"
-        className={`min-h-screen min-h-dvh px-safe pt-safe pb-[calc(4rem+env(safe-area-inset-bottom,0px))] transition-[margin] duration-300 ease-[var(--ease-out-strong)] md:pb-0 ${
+        className={`min-h-screen min-h-dvh px-safe pt-safe pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] transition-[margin] duration-300 ease-[var(--ease-out-strong)] md:pb-0 ${
           sidebarOpen ? "md:mr-64" : "md:mr-16"
         }`}
       >
@@ -398,14 +401,14 @@ export function CrmApp() {
           <header className="relative z-20 mb-3 animate-fade-in">
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-dashboard-card shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_12px_32px_-16px_rgb(0_0_0/0.6)]"
+              className="pointer-events-none absolute inset-0 hidden overflow-hidden rounded-2xl border border-white/[0.08] bg-dashboard-card shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_12px_32px_-16px_rgb(0_0_0/0.6)] md:block"
             >
               <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[var(--secondary-color)]/[0.12] to-transparent" />
               <div className="hazard-tape absolute inset-x-0 bottom-0 h-[3px]" />
             </div>
 
             {/* מובייל: שורה 1 = סימן + כותרת + משתמש, שורה 2 = מצב העדכון. דסקטופ: שורה אחת. */}
-            <div className="relative flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-3 pt-3 sm:gap-x-3 sm:px-4">
+            <div className="relative flex flex-wrap items-center gap-x-2 gap-y-1 px-1 pb-1 pt-2 sm:gap-x-3 md:px-4 md:pb-3 md:pt-3">
               <div className="me-auto flex min-w-0 items-center gap-3">
                 <span
                   aria-hidden
@@ -423,7 +426,7 @@ export function CrmApp() {
                 </div>
               </div>
 
-              <div className="order-last w-full border-t border-white/[0.06] pt-1 empty:hidden sm:order-none sm:w-auto sm:border-0 sm:pt-0">
+              <div className="hidden empty:hidden md:block">
                 <IngestStatusBadge status={ingest} />
               </div>
               <span className="hidden xl:inline-flex">
@@ -435,6 +438,17 @@ export function CrmApp() {
             </div>
           </header>
 
+          <MobileHero
+            userName={userName}
+            view={filters.view}
+            total={total}
+            totalChanged={totalChanged}
+            changedActive={filters.changed}
+            onToggleChanged={() => handleFilterChange({ ...filters, changed: !filters.changed })}
+            ingest={ingest}
+            loading={loading}
+          />
+
           {/* תצוגה + מונים — שורה אחת (במקום כרטיסי סטטיסטיקה גדולים) */}
           <div className="mb-3 grid grid-cols-2 items-center gap-2 animate-fade-in sm:flex sm:flex-wrap sm:gap-3">
             <div className="col-span-2 sm:contents">
@@ -443,7 +457,7 @@ export function CrmApp() {
                 onChange={(v) => handleFilterChange({ ...filters, view: v })}
               />
             </div>
-            <span className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-status-info/25 bg-status-info/10 px-3 py-2 text-sm text-white/70 sm:py-1.5">
+            <span className="hidden items-center justify-center gap-1.5 rounded-lg border border-status-info/25 md:inline-flex bg-status-info/10 px-3 py-2 text-sm text-white/70 sm:py-1.5">
               <Building2 className="h-4 w-4 text-status-info" aria-hidden />
               <b className="font-semibold tabular-nums text-white">{total.toLocaleString("he-IL")}</b>
               לידים
@@ -457,7 +471,7 @@ export function CrmApp() {
                   ? `חדשים או שהשתנו מאז ${fmtDateTime(since.toISOString())} — לחיצה מסננת`
                   : "חדשים או שהשתנו מאז הביקור הקודם — לחיצה מסננת"
               }
-              className={`pressable inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors sm:py-1.5 ${
+              className={`pressable hidden cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors sm:py-1.5 md:inline-flex ${
                 filters.changed
                   ? "border-status-passed/60 bg-status-passed/25 text-white ring-1 ring-status-passed/50"
                   : "border-status-passed/25 bg-status-passed/10 text-white/70 hover:bg-status-passed/20"
@@ -475,7 +489,7 @@ export function CrmApp() {
           <FilterBar filters={filters} onChange={handleFilterChange} />
 
           {/* Content area */}
-          <div className="mt-4 flex overflow-hidden rounded-xl border border-white/10 bg-dashboard-card animate-fade-in">
+          <div className="mt-4 flex animate-fade-in md:overflow-hidden md:rounded-xl md:border md:border-white/10 md:bg-dashboard-card">
             {selectedId && (
               <LeadDrawer
                 key={selectedId}
@@ -491,7 +505,7 @@ export function CrmApp() {
 
             <div className="relative min-w-0 flex-1 overflow-hidden">
               {loadError && !loading ? (
-                <div role="alert" className="flex flex-col items-center gap-3 p-10 text-center">
+                <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-white/10 bg-dashboard-card p-10 text-center md:rounded-none md:border-0 md:bg-transparent">
                   <AlertTriangle className="h-8 w-8 text-status-failed" aria-hidden />
                   <p className="text-sm text-red-200">{loadError}</p>
                   <button
@@ -536,29 +550,23 @@ export function CrmApp() {
         </div>
       </main>
 
-      {/* מובייל: ניווט תחתון בסגנון אפליקציה (במקום סרגל הצד), מעל סרגל המחוות */}
+      {/* מובייל: ניווט תחתון צף בסגנון אפליקציה (במקום סרגל הצד), מעל סרגל המחוות */}
       <nav
         aria-label="ניווט ראשי"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-dashboard-card/95 px-safe pb-safe backdrop-blur-md md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-safe pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] md:hidden"
       >
-        <div className="flex">
+        <div className="floating-nav pointer-events-auto flex w-[min(20rem,calc(100%-2rem))] gap-1 rounded-full p-1.5">
           {VIEWS.map(({ id, label, Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => setView(id)}
               aria-current={view === id ? "page" : undefined}
-              className={`pressable flex h-16 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-xs font-medium ${
-                view === id ? "text-white" : "text-white/45"
+              className={`pressable flex h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors ${
+                view === id ? "nav-active-pill text-white" : "text-white/50 hover:text-white/80"
               }`}
             >
-              <span
-                className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors ${
-                  view === id ? "bg-[var(--dashboard-accent)]/25" : ""
-                }`}
-              >
-                <Icon width={20} height={20} aria-hidden />
-              </span>
+              <Icon width={19} height={19} aria-hidden />
               {label}
             </button>
           ))}
@@ -593,7 +601,7 @@ export function CrmApp() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-4 right-4 z-[70] md:bottom-4 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur-sm animate-fade-in sm:right-auto sm:max-w-sm"
+          className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] left-4 right-4 z-[70] md:bottom-4 rounded-lg border border-red-400/40 bg-red-950/90 px-4 py-3 text-sm text-red-100 shadow-xl backdrop-blur-sm animate-fade-in sm:right-auto sm:max-w-sm"
         >
           {toast}
         </div>
@@ -646,18 +654,35 @@ function HeaderClock() {
   );
 }
 
-/** שלד טעינה בצורת הטבלה — במקום ספינר, כדי שהמסך לא "יקפוץ". */
+/** שלד טעינה בצורת הטבלה (ובמובייל — בצורת הכרטיסים), כדי שהמסך לא "יקפוץ". */
 function TableSkeleton() {
   return (
-    <div role="status" aria-label="טוען לידים…" className="flex flex-col gap-3 p-4">
-      {Array.from({ length: 8 }, (_, i) => (
-        <div key={i} className="flex items-center gap-4">
-          <div className="skeleton h-4 flex-[3]" />
-          <div className="skeleton h-4 flex-1" />
-          <div className="skeleton hidden h-4 flex-1 sm:block" />
-          <div className="skeleton h-4 w-10" />
-        </div>
-      ))}
+    <div role="status" aria-label="טוען לידים…">
+      <div className="flex flex-col gap-2.5 md:hidden">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="lead-card flex items-start gap-3 rounded-[20px] p-4">
+            <div className="flex flex-1 flex-col gap-2.5">
+              <div className="skeleton h-4 w-4/5" />
+              <div className="skeleton h-3 w-1/3" />
+              <div className="flex gap-1.5">
+                <div className="skeleton h-5 w-16" />
+                <div className="skeleton h-5 w-12" />
+              </div>
+            </div>
+            <div className="skeleton h-11 w-11 rounded-full" />
+          </div>
+        ))}
+      </div>
+      <div className="hidden flex-col gap-3 p-4 md:flex">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="flex items-center gap-4">
+            <div className="skeleton h-4 flex-[3]" />
+            <div className="skeleton h-4 flex-1" />
+            <div className="skeleton h-4 flex-1" />
+            <div className="skeleton h-4 w-10" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
