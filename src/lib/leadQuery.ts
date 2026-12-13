@@ -27,7 +27,26 @@ export function parseSince(v: string | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export function buildLeadWhere(sp: URLSearchParams): Prisma.LeadWhereInput {
+/** מקורות "חמים": הריסה ודאית/קרובה. */
+export const HOT_SOURCES = ["DEMOLITION_PERMIT", "DANGEROUS_BUILDING"];
+/** "חם עכשיו": מקור חם, או ליד חדש/שהשתנה ב-14 הימים האחרונים. */
+export const HOT_WINDOW_DAYS = 14;
+
+export function hotWhere(now = Date.now()): Prisma.LeadWhereInput {
+  const since = new Date(now - HOT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  return {
+    OR: [
+      { source: { in: HOT_SOURCES } },
+      { firstSeenAt: { gte: since } },
+      { lastChangedAt: { gte: since } },
+    ],
+  };
+}
+
+export function buildLeadWhere(
+  sp: URLSearchParams,
+  opts: { userName?: string | null } = {}
+): Prisma.LeadWhereInput {
   const source = sp.get("source") || undefined;
   const city = sp.get("city") || undefined;
   const status = sp.get("status") || undefined;
@@ -35,6 +54,7 @@ export function buildLeadWhere(sp: URLSearchParams): Prisma.LeadWhereInput {
   const q = sp.get("q") || undefined;
   const since = parseSince(sp.get("since"));
   const changedOnly = sp.get("changed") === "1";
+  const view = sp.get("view"); // hot | mine | (all)
 
   const and: Prisma.LeadWhereInput[] = [{ dupeOfId: null }];
   if (source) and.push({ source });
@@ -52,6 +72,11 @@ export function buildLeadWhere(sp: URLSearchParams): Prisma.LeadWhereInput {
     });
   }
   if (changedOnly && since) and.push(changedSinceWhere(since));
+  if (view === "hot") and.push(hotWhere());
+  if (view === "mine") {
+    // "שלי" = מוקצה למשתמש המחובר (לפי השם בכניסה). בלי session — אין תוצאות.
+    and.push(opts.userName ? { assignee: opts.userName } : { id: { in: [] } });
+  }
   return { AND: and };
 }
 

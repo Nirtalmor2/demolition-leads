@@ -21,7 +21,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const loginUrl = new URL("/login", request.url);
-  if (pathname !== "/") loginUrl.searchParams.set("callbackUrl", pathname + search);
+  if (pathname !== "/" || search) loginUrl.searchParams.set("callbackUrl", pathname + search);
   return NextResponse.redirect(loginUrl);
 }
 

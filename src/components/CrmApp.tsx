@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LeadDTO } from "@/lib/types";
 import type { LeadStatus } from "@/lib/domain";
-import { FilterBar, EMPTY_FILTERS, type Filters } from "./FilterBar";
+import { FilterBar, EMPTY_FILTERS, ViewTabs, type Filters } from "./FilterBar";
 import { LeadsTable } from "./LeadsTable";
 import { KanbanBoard } from "./KanbanBoard";
 import { LeadDrawer } from "./LeadDrawer";
@@ -42,6 +42,7 @@ function buildQuery(
   const sp = new URLSearchParams();
   if (since) sp.set("since", since.toISOString());
   if (f.changed) sp.set("changed", "1");
+  if (f.view !== "all") sp.set("view", f.view);
   if (f.source) sp.set("source", f.source);
   if (f.city) sp.set("city", f.city);
   if (f.status) sp.set("status", f.status);
@@ -68,10 +69,18 @@ export function CrmApp() {
   const [totalChanged, setTotalChanged] = useState(0);
   const [ingest, setIngest] = useState<IngestStatusDTO | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
+  const [knownUsers, setKnownUsers] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const since = useVisitSince();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // קישור ישיר לליד: /?lead=<id> פותח את המגירה (מהמייל היומי / שיתוף בין משתמשים).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("lead");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- קריאה חד-פעמית מה-URL
+    if (id) setSelectedId(id);
+  }, []);
 
   // מצב ה-ingest — פעם אחת בפתיחה (לא בכל דפדוף).
   useEffect(() => {
@@ -80,6 +89,7 @@ export function CrmApp() {
       .then((d) => {
         if (d?.ingest) setIngest(d.ingest);
         if (d?.user) setUserName(d.user);
+        if (Array.isArray(d?.users)) setKnownUsers(d.users);
       })
       .catch(() => {});
   }, []);
@@ -369,7 +379,11 @@ export function CrmApp() {
           </div>
 
           {/* View toggle */}
-          <div className="mb-4 flex items-center gap-3 animate-fade-in">
+          <div className="mb-4 flex flex-wrap items-center gap-3 animate-fade-in">
+            <ViewTabs
+              value={filters.view}
+              onChange={(v) => handleFilterChange({ ...filters, view: v })}
+            />
             <div className="flex rounded-lg border border-white/10 bg-dashboard-card p-1">
               {VIEWS.map(({ id, label, Icon }) => (
                 <button
@@ -401,6 +415,8 @@ export function CrmApp() {
                 onChanged={reload}
                 onSelect={setSelectedId}
                 since={since}
+                currentUser={userName}
+                knownUsers={knownUsers}
               />
             )}
 

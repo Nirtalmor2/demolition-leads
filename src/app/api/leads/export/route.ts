@@ -1,6 +1,7 @@
 // GET /api/leads/export — מייצא את כל הלידים המסוננים ל-CSV.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { getCurrentUserName } from "@/lib/currentUser";
 import { buildLeadOrder, buildLeadWhere } from "@/lib/leadQuery";
 import {
   SOURCE_LABELS,
@@ -30,7 +31,7 @@ const fmtDate = (iso: string) =>
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
 
-  const where = buildLeadWhere(sp);
+  const where = buildLeadWhere(sp, { userName: await getCurrentUserName() });
   const orderBy = buildLeadOrder(sp);
 
   try {

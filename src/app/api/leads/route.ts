@@ -2,6 +2,7 @@
 // כל שורה היא ליד ראשי של נכס; לידים נוספים לאותו נכס מוחזרים ב-related.
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { getCurrentUserName } from "@/lib/currentUser";
 import { Prisma } from "@prisma/client";
 import {
   buildLeadOrder,
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
   const skip = clampInt(sp.get("skip"), 0, 0, 1_000_000);
   const since = parseSince(sp.get("since"));
 
-  const where = buildLeadWhere(sp);
+  const userName = await getCurrentUserName();
+  const where = buildLeadWhere(sp, { userName });
 
   // מונה "חדש/השתנה" — לפי כל הסינונים חוץ מ"רק חדשים" עצמו.
   const spNoChanged = new URLSearchParams(sp);
@@ -32,7 +34,7 @@ export async function GET(req: NextRequest) {
   const changedOnly = sp.get("changed") === "1";
   const changedWhere: Prisma.LeadWhereInput | null =
     since && !changedOnly
-      ? { AND: [buildLeadWhere(spNoChanged), changedSinceWhere(since)] }
+      ? { AND: [buildLeadWhere(spNoChanged, { userName }), changedSinceWhere(since)] }
       : null;
 
   try {

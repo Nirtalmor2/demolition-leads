@@ -8,7 +8,11 @@ import {
   STATUS_LABELS,
 } from "@/lib/domain";
 
+/** לשונית תצוגה: חם עכשיו (ברירת מחדל) / הכל / שלי */
+export type LeadView = "hot" | "all" | "mine";
+
 export interface Filters {
+  view: LeadView;
   source: string;
   city: string;
   status: string;
@@ -21,12 +25,14 @@ export interface Filters {
 }
 
 export const EMPTY_FILTERS: Filters = {
+  view: "hot",
   source: "",
   city: "",
   status: "",
   minScore: "",
   q: "",
-  sort: "score",
+  // חדשות קודם: מה שנוצר/השתנה לאחרונה למעלה
+  sort: "lastChangedAt",
   dir: "desc",
   changed: false,
 };
@@ -123,13 +129,58 @@ export function FilterBar({
         filters.q) && (
         <button
           onClick={() =>
-            onChange({ ...EMPTY_FILTERS, sort: filters.sort, dir: filters.dir })
+            onChange({
+              ...EMPTY_FILTERS,
+              view: filters.view,
+              sort: filters.sort,
+              dir: filters.dir,
+            })
           }
           className="h-9 cursor-pointer rounded-md px-3 text-sm font-medium text-[var(--dashboard-accent)] transition-colors hover:bg-white/5"
         >
           נקה סינון
         </button>
       )}
+    </div>
+  );
+}
+
+const VIEW_TABS: { id: LeadView; label: string; hint: string }[] = [
+  {
+    id: "hot",
+    label: "חם עכשיו",
+    hint: "בקשות הריסה, מבנים מסוכנים, וכל ליד שנוסף או השתנה ב-14 הימים האחרונים",
+  },
+  { id: "all", label: "הכל", hint: "כל הלידים מכל המקורות" },
+  { id: "mine", label: "שלי", hint: "לידים שמוקצים לך" },
+];
+
+/** לשוניות התצוגה מעל שורת הסינון. */
+export function ViewTabs({
+  value,
+  onChange,
+}: {
+  value: LeadView;
+  onChange: (v: LeadView) => void;
+}) {
+  return (
+    <div role="tablist" aria-label="תצוגת לידים" className="flex rounded-lg border border-white/10 bg-dashboard-card p-1">
+      {VIEW_TABS.map((t) => (
+        <button
+          key={t.id}
+          role="tab"
+          aria-selected={value === t.id}
+          title={t.hint}
+          onClick={() => onChange(t.id)}
+          className={`cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+            value === t.id
+              ? "bg-[var(--dashboard-accent)]/25 text-white"
+              : "text-white/50 hover:text-white"
+          }`}
+        >
+          {t.label}
+        </button>
+      ))}
     </div>
   );
 }

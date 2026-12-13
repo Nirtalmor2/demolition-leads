@@ -6,6 +6,7 @@ import { CONNECTORS, getConnector } from "@/lib/connectors";
 import { pruneOldRecords, runConnectors } from "@/lib/ingest";
 import { runCrossSourceDedup } from "@/lib/dedup";
 import { checkCronAuth } from "@/lib/cronAuth";
+import { sendDailyDigest } from "@/lib/digest";
 import type { Source } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
@@ -21,9 +22,20 @@ export async function GET(req: NextRequest) {
     ? [getConnector(sourceParam)].filter(Boolean as unknown as <T>(x: T) => x is NonNullable<T>)
     : CONNECTORS;
 
+  const startedAt = new Date();
   const results = await runConnectors(connectors);
   const dedup = await runCrossSourceDedup();
   const pruned = await pruneOldRecords().catch(() => null);
 
-  return NextResponse.json({ ok: true, results, dedup, pruned });
+  // מייל יומי — רק בריצה מלאה (לא בהרצת debug של מקור בודד)
+  const baseUrl = process.env.APP_URL || req.nextUrl.origin;
+  const digest = sourceParam
+    ? null
+    : await sendDailyDigest(startedAt, baseUrl).catch((e) => ({
+        sent: false,
+        reason: "send-failed" as const,
+        error: String(e).slice(0, 200),
+      }));
+
+  return NextResponse.json({ ok: true, results, dedup, pruned, digest });
 }

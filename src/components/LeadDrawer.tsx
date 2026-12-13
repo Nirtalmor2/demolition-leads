@@ -160,12 +160,16 @@ export function LeadDrawer({
   onChanged,
   onSelect,
   since,
+  currentUser = null,
+  knownUsers = [],
 }: {
   leadId: string;
   onClose: () => void;
   onChanged: () => void;
   onSelect: (id: string) => void;
   since: Date | null;
+  currentUser?: string | null;
+  knownUsers?: string[];
 }) {
   const [lead, setLead] = useState<LeadDTO | null>(null);
   const [notes, setNotes] = useState<NoteDTO[]>([]);
@@ -220,6 +224,11 @@ export function LeadDrawer({
       if (!r.ok || !d.lead) throw new Error(d.error ?? `HTTP ${r.status}`);
       setLead((prev) => ({ ...(prev as LeadDTO), ...d.lead }));
       onChanged();
+      // רענון ההיסטוריה (הפעולה נרשמה כאירוע עם שם המשתמש)
+      fetch(`/api/leads/${leadId}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((x) => x?.lead && setLead((prev) => (prev ? { ...prev, events: x.lead.events } : prev)))
+        .catch(() => {});
     } catch {
       setSaveError("השמירה נכשלה — נסו שוב.");
     }
@@ -360,7 +369,8 @@ export function LeadDrawer({
                     <input
                       value={assignee}
                       onChange={(e) => setAssignee(e.target.value)}
-                      placeholder="שם / אימייל"
+                      placeholder="שם איש מכירות"
+                      list="known-users"
                       className="h-9 w-full rounded-md border border-white/10 bg-white/5 pr-8 pl-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
                     />
                   </div>
@@ -372,6 +382,24 @@ export function LeadDrawer({
                     שמירה
                   </button>
                 </div>
+                <datalist id="known-users">
+                  {knownUsers.map((u) => (
+                    <option key={u} value={u} />
+                  ))}
+                </datalist>
+                {currentUser && lead.assignee !== currentUser && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setAssignee(currentUser);
+                      patch({ assignee: currentUser });
+                    }}
+                    className="cursor-pointer self-start text-xs font-medium text-[var(--dashboard-accent)] hover:underline disabled:opacity-40"
+                  >
+                    הקצה לי
+                  </button>
+                )}
               </label>
             </div>
 
