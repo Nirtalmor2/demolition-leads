@@ -7,6 +7,7 @@ import { ScoreGuideButton } from "./ScoreGuide";
 import { SortIcon, PinIcon } from "./icons";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, SearchX } from "lucide-react";
 import { ChangeBadges, RelatedSources } from "./changes";
+import { IrrelevantButton, menuPosition, type MenuState } from "./LeadActions";
 
 const PAGE_SIZES = [25, 50, 100];
 
@@ -67,19 +68,27 @@ function LeadCard({
   since,
   selected,
   onSelect,
+  onMarkIrrelevant,
+  onMenu,
 }: {
   lead: LeadDTO;
   since: Date | null;
   selected: boolean;
   onSelect: (id: string) => void;
+  onMarkIrrelevant: (id: string) => void;
+  onMenu: (s: MenuState) => void;
 }) {
   return (
-    <li>
+    <li className="relative">
       <button
         type="button"
         onClick={() => onSelect(l.id)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onMenu({ lead: l, ...menuPosition(e) });
+        }}
         aria-current={selected || undefined}
-        className={`pressable flex w-full flex-col gap-2 border-b border-white/5 px-4 py-3 text-right ${
+        className={`pressable flex w-full flex-col gap-2 border-b border-white/5 py-3 ps-4 pe-14 text-right ${
           selected ? "bg-[var(--dashboard-accent)]/10" : "hover:bg-white/[0.04]"
         }`}
       >
@@ -97,6 +106,13 @@ function LeadCard({
           <ChangeBadges lead={l} since={since} />
         </div>
       </button>
+      {/* כפתור אח (לא בתוך כפתור הכרטיס) — בפינה השמאלית-תחתונה, בגודל אצבע */}
+      {l.status !== "IRRELEVANT" && (
+        <IrrelevantButton
+          onClick={() => onMarkIrrelevant(l.id)}
+          className="absolute bottom-2 left-2 h-11 w-11"
+        />
+      )}
     </li>
   );
 }
@@ -115,6 +131,8 @@ function LeadsTableImpl({
   since,
   selectedId = null,
   loading = false,
+  onMarkIrrelevant,
+  onRowMenu,
 }: {
   leads: LeadDTO[];
   filters: Filters;
@@ -129,6 +147,8 @@ function LeadsTableImpl({
   since: Date | null;
   selectedId?: string | null;
   loading?: boolean;
+  onMarkIrrelevant: (id: string) => void;
+  onRowMenu: (s: MenuState) => void;
 }) {
   // כפתור "איך מחושב הציון" בשורת הייצוא — ממוקם בדיוק מעל כותרת העמודה "דחיפות".
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -216,7 +236,15 @@ function LeadsTableImpl({
       {/* מובייל: כרטיסים */}
       <ul className="md:hidden">
         {leads.map((l) => (
-          <LeadCard key={l.id} lead={l} since={since} selected={l.id === selectedId} onSelect={onSelect} />
+          <LeadCard
+            key={l.id}
+            lead={l}
+            since={since}
+            selected={l.id === selectedId}
+            onSelect={onSelect}
+            onMarkIrrelevant={onMarkIrrelevant}
+            onMenu={onRowMenu}
+          />
         ))}
       </ul>
 
@@ -264,6 +292,9 @@ function LeadsTableImpl({
                 className={secondary}
               />
               <SortHeader label="הערות" filters={filters} onSort={onSort} className={secondary} />
+              <th scope="col" className="sticky left-0 top-0 z-20 w-10 bg-dashboard-card shadow-[inset_0_-1px_0_rgb(255_255_255/0.1)]">
+                <span className="sr-only">פעולות</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -277,9 +308,13 @@ function LeadsTableImpl({
                     onSelect(l.id);
                   }
                 }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  onRowMenu({ lead: l, ...menuPosition(e) });
+                }}
                 tabIndex={0}
                 aria-selected={l.id === selectedId}
-                className={`cursor-pointer border-b border-white/5 outline-none transition-colors focus-visible:bg-white/[0.06] focus-visible:shadow-[inset_-3px_0_0_var(--dashboard-accent)] ${
+                className={`group cursor-pointer border-b border-white/5 outline-none transition-colors focus-visible:bg-white/[0.06] focus-visible:shadow-[inset_-3px_0_0_var(--dashboard-accent)] ${
                   l.id === selectedId
                     ? "bg-[var(--dashboard-accent)]/10 shadow-[inset_-3px_0_0_var(--dashboard-accent)]"
                     : "hover:bg-white/[0.04]"
@@ -348,6 +383,23 @@ function LeadsTableImpl({
                 </td>
                 <td className={`px-3 py-2 text-center tabular-nums text-white/55 ${secondary}`}>
                   {l._count?.notes ? l._count.notes : "—"}
+                </td>
+                {/* עמודת פעולות דביקה לקצה השמאלי — נראית גם כשהטבלה נגללת לרוחב */}
+                {/* צל פנימי במקום רקע שקוף — התא הדביק צריך רקע אטום, והגוון תואם לשורה */}
+                <td
+                  className={`sticky left-0 z-[1] w-10 bg-dashboard-card px-1 py-1 ${
+                    l.id === selectedId
+                      ? "shadow-[inset_0_0_0_999px_color-mix(in_srgb,var(--dashboard-accent)_10%,transparent)]"
+                      : "group-hover:shadow-[inset_0_0_0_999px_rgb(255_255_255/0.04)]"
+                  }`}
+                >
+                  {l.status !== "IRRELEVANT" && (
+                    // מוצג במעבר עכבר / פוקוס על השורה; במסכי מגע — תמיד
+                    <IrrelevantButton
+                      onClick={() => onMarkIrrelevant(l.id)}
+                      className="h-8 w-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:opacity-100"
+                    />
+                  )}
                 </td>
               </tr>
             ))}

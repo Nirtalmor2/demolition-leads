@@ -202,6 +202,27 @@
   mask-image: linear-gradient(to left, transparent, #000 18%, #000 82%, transparent);
 }
 
+/* תפריט כפתור ימני: נפתח מהנקודה שנלחצה (פינה ימנית-עליונה ב-RTL), מהר ובלי "קפיצה" */
+@keyframes menuIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-menu-in {
+  transform-origin: top right;
+  animation: menuIn 140ms var(--ease-out-strong);
+}
+
+/* פס הזמן בהודעת הביטול */
+@keyframes toastTimer {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.toast-timer {
+  animation-name: toastTimer;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
 /* Custom scrollbar */
 *::-webkit-scrollbar {
   width: 8px;

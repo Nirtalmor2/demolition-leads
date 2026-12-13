@@ -10,6 +10,7 @@ import { useVisitSince, fmtDateTime } from "./changes";
 import { IngestStatusBadge } from "./IngestStatusBadge";
 import { UserMenu } from "./UserMenu";
 import { ScoreGuideButton } from "./ScoreGuide";
+import { LeadContextMenu, UndoToast, type MenuState } from "./LeadActions";
 import type { IngestStatusDTO } from "@/lib/ingestStatus";
 import {
   Building2,
@@ -69,6 +70,8 @@ export function CrmApp() {
   const [knownUsers, setKnownUsers] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [menu, setMenu] = useState<MenuState | null>(null);
+  const [undo, setUndo] = useState<{ key: number; message: string; run: () => void } | null>(null);
   const since = useVisitSince();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -174,6 +177,99 @@ export function CrmApp() {
     }
   }, []);
 
+  /** PATCH לליד; זורק אם נכשל. */
+  const patchLead = useCallback(async (id: string, body: Record<string, unknown>) => {
+    const r = await fetch(`/api/leads/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  }, []);
+
+  // "לא רלוונטי": הליד יוצא מהרשימה מיד (הרשימה הרגילה לא מציגה לא-רלוונטיים), עם אפשרות ביטול.
+  const markIrrelevant = useCallback(
+    (id: string) => {
+      const index = leads.findIndex((l) => l.id === id);
+      const lead = leads[index];
+      if (!lead || lead.status === "IRRELEVANT") return;
+      const prevStatus = lead.status;
+      // בסינון "סטטוס: לא רלוונטי" הליד נשאר ברשימה — רק משנים לו סטטוס
+      const stays = filters.status === "IRRELEVANT";
+      const apply = (on: boolean) => {
+        if (stays) {
+          setLeads((prev) =>
+            prev.map((l) => (l.id === id ? { ...l, status: on ? "IRRELEVANT" : prevStatus } : l))
+          );
+          return;
+        }
+        if (on) {
+          setLeads((prev) => prev.filter((l) => l.id !== id));
+          setTotal((t) => Math.max(0, t - 1));
+        } else {
+          setLeads((prev) =>
+            prev.some((l) => l.id === id)
+              ? prev
+              : [...prev.slice(0, index), { ...lead, status: prevStatus }, ...prev.slice(index)]
+          );
+          setTotal((t) => t + 1);
+        }
+      };
+
+      apply(true);
+      if (selectedId === id) setSelectedId(null);
+      const request = patchLead(id, { status: "IRRELEVANT" }).catch(() => {
+        apply(false);
+        setUndo(null);
+        setToast("הסימון כלא רלוונטי נכשל — הליד הוחזר לרשימה.");
+        throw new Error("failed");
+      });
+      request.catch(() => {}); // הכשל כבר טופל למעלה
+
+      setUndo({
+        key: Date.now(),
+        message: "הליד סומן כלא רלוונטי",
+        run: () => {
+          apply(false);
+          // מחכים שהבקשה הראשונה תסתיים, כדי שהביטול לא יגיע לשרת לפניה
+          request
+            .then(() => patchLead(id, { status: prevStatus }))
+            .catch((e: Error) => {
+              if (e.message === "failed") return; // כבר הוחזר
+              apply(true);
+              setToast("הביטול נכשל — הליד נשאר מסומן כלא רלוונטי.");
+            });
+        },
+      });
+    },
+    [leads, selectedId, filters.status, patchLead]
+  );
+
+  const assignToMe = useCallback(
+    async (id: string) => {
+      if (!userName) return;
+      let previous: string | null = null;
+      setLeads((prev) =>
+        prev.map((l) => {
+          if (l.id !== id) return l;
+          previous = l.assignee;
+          return { ...l, assignee: userName };
+        })
+      );
+      try {
+        await patchLead(id, { assignee: userName });
+      } catch {
+        setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, assignee: previous } : l)));
+        setToast("ההקצאה נכשלה — השינוי בוטל.");
+      }
+    },
+    [userName, patchLead]
+  );
+
+  const openMenu = useCallback((state: MenuState) => setMenu(state), []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const clearUndo = useCallback(() => setUndo(null), []);
+
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 5000);
@@ -193,6 +289,7 @@ export function CrmApp() {
   }, []);
 
   const closeDrawer = useCallback(() => setSelectedId(null), []);
+
   // פתיחת ליד מכווצת את סרגל הצד — יותר מקום לטבלה ולכרטיס
   const openLead = useCallback((id: string) => {
     setSelectedId(id);
@@ -421,6 +518,8 @@ export function CrmApp() {
                   since={since}
                   selectedId={selectedId}
                   loading={loading}
+                  onMarkIrrelevant={markIrrelevant}
+                  onRowMenu={openMenu}
                 />
               ) : (
                 <KanbanBoard
@@ -428,6 +527,8 @@ export function CrmApp() {
                   onSelect={openLead}
                   onStatusChange={onStatusChange}
                   since={since}
+                  onMarkIrrelevant={markIrrelevant}
+                  onCardMenu={openMenu}
                 />
               )}
             </div>
@@ -463,6 +564,30 @@ export function CrmApp() {
           ))}
         </div>
       </nav>
+
+      {menu && (
+        <LeadContextMenu
+          state={menu}
+          currentUser={userName}
+          onClose={closeMenu}
+          onOpen={openLead}
+          onStatus={onStatusChange}
+          onAssignMe={assignToMe}
+          onIrrelevant={markIrrelevant}
+        />
+      )}
+
+      {undo && !toast && (
+        <UndoToast
+          key={undo.key}
+          message={undo.message}
+          onUndo={() => {
+            undo.run();
+            setUndo(null);
+          }}
+          onDone={clearUndo}
+        />
+      )}
 
       {toast && (
         <div

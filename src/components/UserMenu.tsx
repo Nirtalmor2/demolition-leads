@@ -298,10 +298,10 @@ export function UserMenu({ name }: { name: string | null }) {
   if (!name) return null;
   const initial = name.trim().charAt(0);
   const iconBtn =
-    "pressable flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white";
+    "pressable flex h-9 w-8 cursor-pointer items-center justify-center rounded-lg sm:w-9 text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white";
   return (
-    <div className="flex items-center gap-1">
-      <span className="flex min-w-0 items-center gap-2 ps-1 pe-1.5" title={`מחובר/ת בשם ${name}`}>
+    <div className="flex items-center gap-0.5 sm:gap-1">
+      <span className="flex min-w-0 items-center gap-2 sm:ps-1 sm:pe-1.5" title={`מחובר/ת בשם ${name}`}>
         <span
           role="img"
           aria-label={`מחובר/ת בשם ${name}`}
@@ -313,7 +313,7 @@ export function UserMenu({ name }: { name: string | null }) {
           {name}
         </span>
       </span>
-      <span aria-hidden className="mx-0.5 h-5 w-px bg-white/10" />
+      <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-white/10 sm:block" />
       <button onClick={() => setShowLogins(true)} className={iconBtn} aria-label="כניסות אחרונות" title="כניסות אחרונות">
         <History aria-hidden className="h-[18px] w-[18px]" />
       </button>

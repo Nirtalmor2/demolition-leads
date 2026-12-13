@@ -17,17 +17,22 @@ import type { LeadDTO } from "@/lib/types";
 import { LEAD_STATUSES, STATUS_LABELS, type LeadStatus } from "@/lib/domain";
 import { AssigneeBadge, ScoreBadge, SourceBadge } from "./ui";
 import { ChangeBadges, RelatedSources } from "./changes";
+import { IrrelevantButton, menuPosition, type MenuState } from "./LeadActions";
 
 function Card({
   lead,
   onSelect,
   overlay = false,
   since = null,
+  onMarkIrrelevant,
+  onMenu,
 }: {
   lead: LeadDTO;
   onSelect?: (id: string) => void;
   overlay?: boolean;
   since?: Date | null;
+  onMarkIrrelevant?: (id: string) => void;
+  onMenu?: (s: MenuState) => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: lead.id,
@@ -43,9 +48,14 @@ function Card({
       onKeyDown={(e) => {
         if (e.key === "Enter") onSelect?.(lead.id);
       }}
+      onContextMenu={(e) => {
+        if (!onMenu) return;
+        e.preventDefault();
+        onMenu({ lead, ...menuPosition(e) });
+      }}
       aria-label={`${lead.title}. גררו לעמודה אחרת לשינוי סטטוס, או Enter לפתיחה`}
       // בלי touch-none: במגע הגלילה נשארת חופשית, וגרירה מתחילה רק בלחיצה ארוכה (TouchSensor)
-      className={`card-hover no-callout cursor-grab select-none rounded-lg border border-white/10 bg-dashboard-card p-2.5 active:cursor-grabbing ${
+      className={`group card-hover no-callout cursor-grab select-none rounded-lg border border-white/10 bg-dashboard-card p-2.5 active:cursor-grabbing ${
         isDragging && !overlay ? "opacity-30" : ""
       } ${overlay ? "rotate-[1.5deg] scale-[1.02] border-white/25 shadow-2xl" : ""}`}
     >
@@ -57,9 +67,15 @@ function Card({
       </div>
       <div className="flex items-center justify-between gap-2">
         <SourceBadge source={lead.source} />
-        <span className="truncate text-[11px] text-white/40">
+        <span className="ms-auto truncate text-[11px] text-white/40">
           {lead.city ?? ""}
         </span>
+        {onMarkIrrelevant && lead.status !== "IRRELEVANT" && (
+          <IrrelevantButton
+            onClick={() => onMarkIrrelevant(lead.id)}
+            className="-my-1 -ms-1 h-7 w-7 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(pointer:coarse)]:h-9 [@media(pointer:coarse)]:w-9 [@media(pointer:coarse)]:opacity-100"
+          />
+        )}
       </div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1 empty:hidden">
         <AssigneeBadge name={lead.assignee} />
@@ -75,11 +91,15 @@ function Column({
   leads,
   onSelect,
   since,
+  onMarkIrrelevant,
+  onCardMenu,
 }: {
   status: LeadStatus;
   leads: LeadDTO[];
   onSelect: (id: string) => void;
   since: Date | null;
+  onMarkIrrelevant: (id: string) => void;
+  onCardMenu: (s: MenuState) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
@@ -101,7 +121,14 @@ function Column({
         }`}
       >
         {leads.map((l) => (
-          <Card key={l.id} lead={l} onSelect={onSelect} since={since} />
+          <Card
+            key={l.id}
+            lead={l}
+            onSelect={onSelect}
+            since={since}
+            onMarkIrrelevant={onMarkIrrelevant}
+            onMenu={onCardMenu}
+          />
         ))}
         {leads.length === 0 && (
           <p className="py-6 text-center text-xs text-white/30">גררו לכאן ליד</p>
@@ -116,11 +143,15 @@ function KanbanBoardImpl({
   onSelect,
   onStatusChange,
   since,
+  onMarkIrrelevant,
+  onCardMenu,
 }: {
   leads: LeadDTO[];
   onSelect: (id: string) => void;
   onStatusChange: (id: string, status: LeadStatus) => void;
   since: Date | null;
+  onMarkIrrelevant: (id: string) => void;
+  onCardMenu: (s: MenuState) => void;
 }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   // עכבר: גרירה אחרי 5px. מגע (אייפון/אנדרואיד): לחיצה ארוכה של רבע שנייה — כך שגלילה רגילה
@@ -170,6 +201,8 @@ function KanbanBoardImpl({
             leads={byStatus.get(s) ?? []}
             onSelect={onSelect}
             since={since}
+            onMarkIrrelevant={onMarkIrrelevant}
+            onCardMenu={onCardMenu}
           />
         ))}
       </div>
