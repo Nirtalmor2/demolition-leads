@@ -7,6 +7,7 @@ export const SOURCES = [
   "DANGEROUS_BUILDING",
   "IPLAN_PLAN",
   "DEMOLITION_PERMIT",
+  "CITY_PERMIT",
 ] as const;
 export type Source = (typeof SOURCES)[number];
 
@@ -47,7 +48,11 @@ export const SOURCE_LABELS: Record<Source, string> = {
   DANGEROUS_BUILDING: "מבנה מסוכן",
   IPLAN_PLAN: "תכנית (iplan)",
   DEMOLITION_PERMIT: "בקשת הריסה (ת״א)",
+  CITY_PERMIT: "בקשת הריסה (ערי המרכז)",
 };
+
+/** מקורות של בקשות/היתרי הריסה — אותם סטטוסים ואותו ניקוד. */
+export const PERMIT_SOURCES: readonly Source[] = ["DEMOLITION_PERMIT", "CITY_PERMIT"];
 
 export const STAGE_LABELS: Record<Stage, string> = {
   PLANNING: "תכנון מוקדם",
@@ -95,7 +100,8 @@ export function scoreLead(stage: Stage, units?: number | null): number {
 }
 
 // סטטוסים במקור שאומרים שההריסה כבר מאחורינו (הבניין נבנה/הושלם) — לא ליד.
-export const DONE_PERMIT_RE = /^(בבניה|קיימת לפחות תעודת גמר|קיים אכלוס)/;
+// "בוטלה" (ערי המרכז): הבקשה נסגרה בלי היתר — גם לא ליד.
+export const DONE_PERMIT_RE = /^(בבניה|קיימת לפחות תעודת גמר|קיים אכלוס|בוטלה)/;
 // סוגי צווי מבנה מסוכן — לפי עד כמה הם קרובים להריסה בפועל.
 const DANGER_WEAK_RE = /אטימה|קירות תומכים|נכס עירוני|סעיף 9/;
 const DANGER_DEMOLISH_RE = /הריס/;
@@ -119,7 +125,7 @@ export function scoreFor(lead: {
     else if (DANGER_DEMOLISH_RE.test(st)) score = 95;
     else if (DANGER_IMMEDIATE_RE.test(st)) score = 85;
     else score = 70; // צו/הודעה לפי סעיף 3 — בדיקה וחיזוק, לא בהכרח הריסה
-  } else if (lead.source === "DEMOLITION_PERMIT") {
+  } else if (PERMIT_SOURCES.includes(lead.source as Source)) {
     if (DONE_PERMIT_RE.test(st)) score = 10;
     else if (/^קיים היתר/.test(st)) score = Math.min(100, base + 5);
   }

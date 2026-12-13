@@ -1,5 +1,10 @@
 {
   "regions": ["fra1"],
+  "git": {
+    "deploymentEnabled": {
+      "improvement-plan": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/ingest",

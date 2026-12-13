@@ -98,6 +98,20 @@ model IngestRun {
   message   String? // סיכום/שגיאה אחרונה
 }
 
+// מצב משיכה הדרגתית (Complot — בקשות היתר בערי המרכז), כדי לא להביא שוב את מה שכבר נבדק:
+//   בקשה:  key="<site>:<מספר>", value=סוג הבקשה, relevant: null=ממתינה לבדיקה / true=ליד / false=לא ליד
+//   רשימה: key="list:<site>:<סוג>:<שנה>", value=המספר הגבוה שנמצא (משם ממשיכים בריצה הבאה)
+model SourceCheck {
+  source    String
+  key       String
+  relevant  Boolean?
+  value     String?
+  checkedAt DateTime?
+
+  @@id([source, key])
+  @@index([source, relevant, checkedAt])
+}
+
 // כניסות למערכת (לוגין פשוט: סיסמה משותפת + שם). נרשמים גם ניסיונות כושלים.
 model LoginEvent {
   id        String   @id @default(cuid())
