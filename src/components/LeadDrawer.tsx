@@ -67,6 +67,9 @@ const fmt = (iso: string) =>
     minute: "2-digit",
   });
 
+const fmtDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("he-IL", { day: "2-digit", month: "2-digit", year: "numeric" });
+
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-3 border-b border-white/5 py-2 text-sm">
@@ -446,7 +449,11 @@ export function LeadDrawer({
                   ) : null
                 }
               />
-              <Row label="נצפה לראשונה" value={fmt(lead.firstSeenAt)} />
+              <Row
+                label={lead.sourceDateKind === "היתר" ? "תאריך ההיתר" : "הוגשה במקור"}
+                value={lead.sourceDate ? fmtDay(lead.sourceDate) : null}
+              />
+              <Row label="נכנס למערכת" value={fmt(lead.firstSeenAt)} />
               <Row
                 label="שינוי אחרון"
                 value={lead.lastChangedAt ? fmt(lead.lastChangedAt) : null}

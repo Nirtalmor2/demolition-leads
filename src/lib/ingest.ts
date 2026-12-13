@@ -12,6 +12,7 @@ import {
   RETIRED_SOURCES,
   expectedMonthsForStage,
   scoreFor,
+  sourceDateOf,
   type NormalizedLead,
 } from "@/lib/domain";
 import type { Connector } from "@/lib/connectors/types";
@@ -55,6 +56,7 @@ const MIN_COMPLETENESS_FOR_REMOVAL = 0.8;
 const CHUNK = 200;
 
 function leadData(lead: NormalizedLead, hash: string) {
+  const sd = sourceDateOf(lead.source, lead.rawData);
   return {
     title: lead.title,
     url: lead.url ?? null,
@@ -69,6 +71,8 @@ function leadData(lead: NormalizedLead, hash: string) {
     expectedMonths: expectedMonthsForStage(lead.stage),
     score: scoreFor(lead),
     sourceStatus: lead.sourceStatus ?? null,
+    sourceDate: sd.date,
+    sourceDateKind: sd.kind,
     contentHash: hash,
     rawData: JSON.stringify(storedRaw(lead)),
   };
@@ -107,6 +111,8 @@ async function batchUpdate(rows: UpdateRow[], now: Date): Promise<void> {
       "expectedMonths" = v.expected_months,
       "score" = v.score,
       "sourceStatus" = v.source_status,
+      "sourceDate" = v.source_date,
+      "sourceDateKind" = v.source_date_kind,
       "contentHash" = v.content_hash,
       "rawData" = v.raw_data,
       "missingSince" = NULL,
@@ -127,11 +133,14 @@ async function batchUpdate(rows: UpdateRow[], now: Date): Promise<void> {
       ${d.map((x) => x.expectedMonths)}::int[],
       ${d.map((x) => x.score)}::int[],
       ${d.map((x) => x.sourceStatus)}::text[],
+      ${d.map((x) => x.sourceDate)}::timestamp(3)[],
+      ${d.map((x) => x.sourceDateKind)}::text[],
       ${d.map((x) => x.contentHash)}::text[],
       ${d.map((x) => x.rawData)}::text[],
       ${d.map((x) => x.changed)}::boolean[]
     ) AS v(id, title, url, address, city, block, parcel, lat, lng, stage, units,
-           expected_months, score, source_status, content_hash, raw_data, changed)
+           expected_months, score, source_status, source_date, source_date_kind,
+           content_hash, raw_data, changed)
     WHERE l.id = v.id`;
 }
 

@@ -34,8 +34,8 @@ export const EMPTY_FILTERS: Filters = {
   status: "",
   minScore: "",
   q: "",
-  // חדשות קודם: מה שנוצר/השתנה לאחרונה למעלה
-  sort: "lastChangedAt",
+  // הכי שווה להתקשר קודם: דחיפות, ובתיקו — תאריך במקור חדש יותר (ראו buildLeadOrder)
+  sort: "score",
   dir: "desc",
   changed: false,
   showAll: false,

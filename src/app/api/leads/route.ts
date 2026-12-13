@@ -63,6 +63,8 @@ export async function GET(req: NextRequest) {
           status: true,
           assignee: true,
           sourceStatus: true,
+          sourceDate: true,
+          sourceDateKind: true,
           firstSeenAt: true,
           lastSeenAt: true,
           lastChangedAt: true,

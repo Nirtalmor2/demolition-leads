@@ -136,9 +136,15 @@ export function buildLeadOrder(
         ? { lastViewedAt: { sort: dir, nulls } }
         : sort === "firstSeenAt"
           ? { firstSeenAt: dir }
+          : sort === "sourceDate"
+            ? { sourceDate: { sort: dir, nulls } }
           : sort === "city"
             ? { city: { sort: dir, nulls } }
             : { score: dir };
-  // מיון משני יציב — אחרת דפדוף בין עמודים עלול לדלג/לשכפל שורות.
-  return [primary, { id: "asc" }];
+  // שוברי שוויון: דחיפות, ואז תאריך במקור (החדש קודם) — כך גם תיקו (למשל טעינה גדולה
+  // שקיבלה אותו "שינוי אחרון") ממוין בצורה שימושית. id בסוף = סדר יציב לדפדוף.
+  const ties: Prisma.LeadOrderByWithRelationInput[] = [];
+  if (sort !== "score") ties.push({ score: "desc" });
+  if (sort !== "sourceDate") ties.push({ sourceDate: { sort: "desc", nulls: "last" } });
+  return [primary, ...ties, { id: "asc" }];
 }

@@ -242,8 +242,8 @@ function LeadsTableImpl({
               <SortHeader label="יח״ד מתוכננות" filters={filters} onSort={onSort} />
               <SortHeader label="סטטוס" filters={filters} onSort={onSort} />
               <SortHeader
-                label="נוצר"
-                field="firstSeenAt"
+                label="תאריך במקור"
+                field="sourceDate"
                 filters={filters}
                 onSort={onSort}
               />
@@ -324,7 +324,14 @@ function LeadsTableImpl({
                   {STATUS_LABELS[l.status]}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 tabular-nums text-white/45">
-                  {fmtDate(l.firstSeenAt)}
+                  {l.sourceDate ? (
+                    <span title={l.sourceDateKind === "היתר" ? "תאריך ההיתר" : "תאריך הגשת הבקשה"}>
+                      {fmtDate(l.sourceDate)}
+                      <span className="mr-1 text-[10px] text-white/30">{l.sourceDateKind}</span>
+                    </span>
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 tabular-nums text-white/45">
                   {l.lastChangedAt ? fmtDate(l.lastChangedAt) : ""}

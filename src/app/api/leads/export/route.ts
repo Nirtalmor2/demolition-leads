@@ -13,7 +13,7 @@ import type { Source, Stage, LeadStatus } from "@/lib/domain";
 export const dynamic = "force-dynamic";
 
 const HEADER =
-  "כותרת,מקור,מקורות נוספים,עיר,כתובת,שלב,סטטוס במקור,דחיפות,יח״ד,סטטוס,נוצר,שינוי אחרון,הוסר מהמקור,נצפה,מוקצה,הערות\n";
+  "כותרת,מקור,מקורות נוספים,עיר,כתובת,שלב,סטטוס במקור,דחיפות,יח״ד,סטטוס,תאריך במקור,סוג תאריך,שינוי אחרון,הוסר מהמקור,נצפה,מוקצה,הערות\n";
 
 function esc(v: unknown): string {
   if (v == null) return "";
@@ -49,7 +49,8 @@ export async function GET(req: NextRequest) {
         units: true,
         status: true,
         sourceStatus: true,
-        firstSeenAt: true,
+        sourceDate: true,
+        sourceDateKind: true,
         lastChangedAt: true,
         missingSince: true,
         lastViewedAt: true,
@@ -71,7 +72,8 @@ export async function GET(req: NextRequest) {
         l.score,
         l.units ?? "",
         esc(STATUS_LABELS[l.status as LeadStatus] ?? l.status),
-        esc(fmtDate(l.firstSeenAt.toISOString())),
+        esc(l.sourceDate ? fmtDate(l.sourceDate.toISOString()) : ""),
+        esc(l.sourceDateKind),
         esc(l.lastChangedAt ? fmtDate(l.lastChangedAt.toISOString()) : ""),
         esc(l.missingSince ? fmtDate(l.missingSince.toISOString()) : ""),
         esc(l.lastViewedAt ? fmtDate(l.lastViewedAt.toISOString()) : ""),

@@ -45,6 +45,8 @@ model Lead {
   missingSince   DateTime? // לא הופיע במקור מאז (null = קיים במקור)
   notes          Note[]
   events         LeadEvent[]
+  sourceDate     DateTime? // התאריך האמיתי במקור: היתר / הגשת בקשה (ראו sourceDateOf)
+  sourceDateKind String? // "היתר" | "הגשה"
   firstSeenAt    DateTime @default(now())
   lastSeenAt     DateTime @updatedAt
   lastViewedAt   DateTime? // מועד צפייה אחרון ע"י משתמש (נצפה)
@@ -57,6 +59,7 @@ model Lead {
   @@index([dupeOfId])
   @@index([lastChangedAt])
   @@index([firstSeenAt])
+  @@index([sourceDate])
 }
 
 // היסטוריית שינויים של ליד, כפי שזוהו ב-ingest.

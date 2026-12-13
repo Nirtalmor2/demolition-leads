@@ -54,6 +54,8 @@ export interface LeadDTO {
   developerUrl: string | null;
   developerSource: "madlan" | "web" | null;
   sourceStatus: string | null;
+  sourceDate: string | null; // תאריך היתר / הגשה במקור
+  sourceDateKind: "היתר" | "הגשה" | null;
   firstSeenAt: string;
   lastSeenAt: string;
   lastChangedAt: string | null;

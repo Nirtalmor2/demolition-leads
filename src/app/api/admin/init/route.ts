@@ -99,6 +99,41 @@ const STATEMENTS = [
   // rawData רזה: בלי גאומטריה ושדות פנימיים (prisma/migrations/3_slim_raw_data). אידמפוטנטי.
   `UPDATE "Lead" SET "rawData" = ("rawData"::jsonb - '__geometry' - '__fields' - '__city' - 'Shape__Area' - 'Shape__Length')::text
    WHERE "rawData" LIKE '%"\\_\\_geometry"%' OR "rawData" LIKE '%"\\_\\_fields"%'`,
+  // מדידת זמן שהייה (prisma/migrations/5_user_visits).
+  `CREATE TABLE IF NOT EXISTS "UserVisit" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "sessionIat" BIGINT NOT NULL,
+    "startedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "lastSeenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "UserVisit_pkey" PRIMARY KEY ("id")
+)`,
+  `CREATE INDEX IF NOT EXISTS "UserVisit_name_sessionIat_lastSeenAt_idx" ON "UserVisit"("name", "sessionIat", "lastSeenAt")`,
+  `CREATE INDEX IF NOT EXISTS "UserVisit_startedAt_idx" ON "UserVisit"("startedAt")`,
+  // תאריך אמיתי במקור + מילוי ללידים קיימים (prisma/migrations/6_source_date). אידמפוטנטי.
+  `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "sourceDate" TIMESTAMP(3)`,
+  `ALTER TABLE "Lead" ADD COLUMN IF NOT EXISTS "sourceDateKind" TEXT`,
+  `CREATE INDEX IF NOT EXISTS "Lead_sourceDate_idx" ON "Lead"("sourceDate")`,
+  `UPDATE "Lead" SET
+  "sourceDate" = CASE
+    WHEN ("rawData"::jsonb->>'permission_date') ~ '^[0-9]+$' AND ("rawData"::jsonb->>'permission_date')::bigint > 0
+      THEN to_timestamp(("rawData"::jsonb->>'permission_date')::bigint / 1000.0) AT TIME ZONE 'UTC'
+    WHEN ("rawData"::jsonb->>'open_request') ~ '^[0-9]+$' AND ("rawData"::jsonb->>'open_request')::bigint > 0
+      THEN to_timestamp(("rawData"::jsonb->>'open_request')::bigint / 1000.0) AT TIME ZONE 'UTC'
+  END,
+  "sourceDateKind" = CASE
+    WHEN ("rawData"::jsonb->>'permission_date') ~ '^[0-9]+$' AND ("rawData"::jsonb->>'permission_date')::bigint > 0 THEN 'היתר'
+    WHEN ("rawData"::jsonb->>'open_request') ~ '^[0-9]+$' AND ("rawData"::jsonb->>'open_request')::bigint > 0 THEN 'הגשה'
+  END
+WHERE "source" = 'DEMOLITION_PERMIT' AND "sourceDate" IS NULL`,
+  `UPDATE "Lead" SET
+  "sourceDate" = make_timestamp(
+    split_part("rawData"::jsonb->>'submitted', '/', 3)::int,
+    split_part("rawData"::jsonb->>'submitted', '/', 2)::int,
+    split_part("rawData"::jsonb->>'submitted', '/', 1)::int, 12, 0, 0),
+  "sourceDateKind" = 'הגשה'
+WHERE "source" = 'CITY_PERMIT' AND "sourceDate" IS NULL
+  AND ("rawData"::jsonb->>'submitted') ~ '^[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}'`,
 ];
 
 // ה-FK בנפרד — Postgres לא תומך ב-IF NOT EXISTS ל-ADD CONSTRAINT, לכן עוטפים ב-DO.

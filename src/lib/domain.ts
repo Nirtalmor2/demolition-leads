@@ -132,6 +132,42 @@ export function scoreFor(lead: {
   return Math.max(0, Math.min(100, score));
 }
 
+export type SourceDateKind = "היתר" | "הגשה";
+
+function msToDate(v: unknown): Date | null {
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return new Date(n);
+}
+
+/** dd/mm/yyyy → Date (שעה 12:00 UTC, כדי שהיום לא יזוז בין אזורי זמן). */
+function dmyToDate(v: unknown): Date | null {
+  const m = String(v ?? "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? new Date(Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 12)) : null;
+}
+
+/**
+ * התאריך האמיתי של הליד במקור — לא מתי נכנס למערכת שלנו.
+ * ת"א: תאריך ההיתר, ואם אין עדיין היתר — תאריך פתיחת הבקשה. ערי המרכז: תאריך ההגשה.
+ * למבנים מסוכנים אין תאריך צו בשכבה (date_import הוא תאריך טעינה, לא של הצו).
+ */
+export function sourceDateOf(
+  source: string,
+  raw: unknown
+): { date: Date | null; kind: SourceDateKind | null } {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  if (source === "DEMOLITION_PERMIT") {
+    const permit = msToDate(r.permission_date);
+    if (permit) return { date: permit, kind: "היתר" };
+    const opened = msToDate(r.open_request);
+    if (opened) return { date: opened, kind: "הגשה" };
+  } else if (source === "CITY_PERMIT") {
+    const submitted = dmyToDate(r.submitted);
+    if (submitted) return { date: submitted, kind: "הגשה" };
+  }
+  return { date: null, kind: null };
+}
+
 // סכמת ליד מנורמל שכל connector מחזיר (לפני upsert).
 export const NormalizedLeadSchema = z.object({
   source: z.enum(SOURCES),
