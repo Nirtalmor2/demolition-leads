@@ -18,21 +18,24 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },
-  // תצוגה מקדימה בשיתוף קישור (וואטסאפ וכו'): לוגו Greenmix במקום הפאביקון.
+  // תצוגה מקדימה בשיתוף קישור (וואטסאפ וכו'): הלוגו של נירו במקום הפאביקון.
   // התמונה ב-public, מחוץ לשער הכניסה (proxy.ts), כדי שהסורקים יוכלו להביא אותה.
+  // שם קובץ חדש לכל החלפת תמונה — וואטסאפ שומר תמונות לפי כתובת.
   metadataBase: new URL("https://demolition-leads.vercel.app"),
   openGraph: {
-    title: "BNZ Demolition",
-    description: "מערכת לידים להריסות + CRM",
+    title: "מערכת לידים - CRM",
+    description: "נירו",
     url: "/",
-    siteName: "BNZ Demolition",
+    siteName: "נירו",
     locale: "he_IL",
     type: "website",
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Greenmix" }],
+    images: [{ url: "/og-niro.png", width: 1200, height: 630, alt: "נירו" }],
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/og-image.png"],
+    title: "מערכת לידים - CRM",
+    description: "נירו",
+    images: ["/og-niro.png"],
   },
 };
 
