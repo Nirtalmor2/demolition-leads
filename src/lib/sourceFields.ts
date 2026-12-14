@@ -27,20 +27,6 @@ export const EXTRA_FIELDS: Partial<Record<Source, ExtraField[]>> = {
     { key: "sw_tama_38", label: 'תמ"א 38' },
     { key: "hakala_melel", label: "הקלות", type: "long" },
   ],
-  CITY_PERMIT: [
-    { key: "applicant", label: "מבקש" },
-    { key: "architect", label: "עורך הבקשה" },
-    { key: "request_type", label: "סוג בקשה" },
-    { key: "description", label: "תיאור הבקשה" },
-    { key: "mahut", label: "מהות הבקשה", type: "long" },
-    { key: "current_event", label: "שלב נוכחי" },
-    { key: "submitted", label: "תאריך הגשה" },
-    { key: "permit_num", label: "מספר היתר" },
-    { key: "permit_date", label: "תאריך היתר" },
-    { key: "main_area", label: 'שטח עיקרי (מ"ר)' },
-    { key: "building_file", label: "תיק בניין" },
-    { key: "rishui_zamin_num", label: "מספר ברישוי זמין" },
-  ],
 };
 
 /** עיצוב ערך לתצוגה. תאריכי ArcGIS הם epoch ms. */

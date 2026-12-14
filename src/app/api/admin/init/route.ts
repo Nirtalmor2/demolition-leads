@@ -126,14 +126,6 @@ const STATEMENTS = [
     WHEN ("rawData"::jsonb->>'open_request') ~ '^[0-9]+$' AND ("rawData"::jsonb->>'open_request')::bigint > 0 THEN 'הגשה'
   END
 WHERE "source" = 'DEMOLITION_PERMIT' AND "sourceDate" IS NULL`,
-  `UPDATE "Lead" SET
-  "sourceDate" = make_timestamp(
-    split_part("rawData"::jsonb->>'submitted', '/', 3)::int,
-    split_part("rawData"::jsonb->>'submitted', '/', 2)::int,
-    split_part("rawData"::jsonb->>'submitted', '/', 1)::int, 12, 0, 0),
-  "sourceDateKind" = 'הגשה'
-WHERE "source" = 'CITY_PERMIT' AND "sourceDate" IS NULL
-  AND ("rawData"::jsonb->>'submitted') ~ '^[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}'`,
 ];
 
 // ה-FK בנפרד — Postgres לא תומך ב-IF NOT EXISTS ל-ADD CONSTRAINT, לכן עוטפים ב-DO.

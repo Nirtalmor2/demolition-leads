@@ -29,7 +29,7 @@ export function parseSince(v: string | null): Date | null {
 }
 
 /** מקורות "חמים": הריסה ודאית/קרובה (משמש את המייל היומי). */
-export const HOT_SOURCES = ["DEMOLITION_PERMIT", "CITY_PERMIT", "DANGEROUS_BUILDING"];
+export const HOT_SOURCES = ["DEMOLITION_PERMIT", "DANGEROUS_BUILDING"];
 /** סף "דחוף" — היתר הריסה פעיל, צו הריסה/צו 7. */
 export const HOT_SCORE = 85;
 /** "חם עכשיו": דחיפות 85+, או ליד חדש/שהשתנה ב-14 הימים האחרונים. */
@@ -70,7 +70,7 @@ export function relevantWhere(): Prisma.LeadWhereInput {
             missingSince: null,
             stage: { not: "PLANNING" },
             NOT: [
-              ...["בבניה", "קיימת לפחות תעודת גמר", "קיים אכלוס", "בוטלה"].map((st) => ({
+              ...["בבניה", "קיימת לפחות תעודת גמר", "קיים אכלוס"].map((st) => ({
                 source: { in: PERMIT_SOURCES as string[] },
                 sourceStatus: { startsWith: st },
               })),

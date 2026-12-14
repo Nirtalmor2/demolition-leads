@@ -17,15 +17,8 @@ describe("sourceDateOf", () => {
     expect(r.date?.toISOString().slice(0, 10)).toBe("2025-01-15");
   });
 
-  it("ערי המרכז: תאריך הגשה בפורמט dd/mm/yyyy", () => {
-    const r = sourceDateOf("CITY_PERMIT", { submitted: "07/03/2025" });
-    expect(r.kind).toBe("הגשה");
-    expect(r.date?.toISOString().slice(0, 10)).toBe("2025-03-07");
-  });
-
   it("מבנה מסוכן / נתון חסר — אין תאריך", () => {
     expect(sourceDateOf("DANGEROUS_BUILDING", { date_import: "06/12/2026" })).toEqual({ date: null, kind: null });
     expect(sourceDateOf("DEMOLITION_PERMIT", {})).toEqual({ date: null, kind: null });
-    expect(sourceDateOf("CITY_PERMIT", { submitted: "" })).toEqual({ date: null, kind: null });
   });
 });

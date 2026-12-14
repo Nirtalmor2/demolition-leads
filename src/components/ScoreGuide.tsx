@@ -121,7 +121,7 @@ function ScoreGuideDialog({ onClose }: { onClose: () => void }) {
             <Row label="כבר יש היתר">
               <span dir="ltr" className="text-xs font-semibold text-emerald-300">+5</span>
             </Row>
-            <Row label="בבנייה, גמר או בוטלה (מוסתר)">
+            <Row label="בבנייה או גמר (מוסתר)">
               <Pts n={10} />
             </Row>
           </Card>

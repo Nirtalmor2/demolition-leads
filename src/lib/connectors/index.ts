@@ -3,13 +3,11 @@
 import type { Connector } from "./types";
 import { dangerousBuildingsConnector } from "./dangerousBuildings";
 import { demolitionPermitConnector } from "./demolitionPermit";
-import { complotConnector } from "./complot";
 import type { Source } from "@/lib/domain";
 
 export const CONNECTORS: Connector[] = [
   demolitionPermitConnector,
   dangerousBuildingsConnector,
-  complotConnector,
 ];
 
 export function getConnector(source: Source): Connector | undefined {
