@@ -18,6 +18,22 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },
+  // תצוגה מקדימה בשיתוף קישור (וואטסאפ וכו'): לוגו Greenmix במקום הפאביקון.
+  // התמונה ב-public, מחוץ לשער הכניסה (proxy.ts), כדי שהסורקים יוכלו להביא אותה.
+  metadataBase: new URL("https://demolition-leads.vercel.app"),
+  openGraph: {
+    title: "BNZ Demolition",
+    description: "מערכת לידים להריסות + CRM",
+    url: "/",
+    siteName: "BNZ Demolition",
+    locale: "he_IL",
+    type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Greenmix" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/og-image.png"],
+  },
 };
 
 export const viewport: Viewport = {
