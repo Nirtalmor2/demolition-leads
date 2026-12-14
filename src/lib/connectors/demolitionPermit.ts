@@ -92,8 +92,8 @@ export const demolitionPermitConnector: Connector = {
     if (areaM) raw.demolition_area = Math.round(Number(areaM[1]));
     if (!hasDemolition(raw)) return null;
 
-    const titleParts = ["בקשת הריסה"];
-    if (address) titleParts.push(`— ${address}`);
+    // הכותרת מתחילה בכתובת; סוג המקור כבר מוצג בעמודה נפרדת.
+    const titleParts = [address ?? "בקשת הריסה"];
     if (stageText) titleParts.push(`(${stageText})`);
 
     return {

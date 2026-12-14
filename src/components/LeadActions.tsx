@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Ban, Check, ExternalLink, PanelLeftOpen, UserRoundPlus, Undo2 } from "lucide-react";
 import type { LeadDTO } from "@/lib/types";
 import { LEAD_STATUSES, STATUS_LABELS, type LeadStatus } from "@/lib/domain";
+import { displayTitle } from "@/lib/domain";
 
 /** כפתור "לא רלוונטי" לשורה / כרטיס. עוצר את הלחיצה כדי שלא תפתח את הליד. */
 export function IrrelevantButton({
@@ -170,14 +171,14 @@ export function LeadContextMenu({
     <div
       ref={ref}
       role="menu"
-      aria-label={`פעולות על הליד: ${lead.title}`}
+      aria-label={`פעולות על הליד: ${displayTitle(lead.title)}`}
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
       style={{ left: pos.left, top: pos.top }}
       className="fixed z-[80] w-max min-w-[13rem] max-w-[min(18rem,calc(100vw-1rem))] rounded-xl border border-white/10 bg-[#1a1e2e]/95 p-1 text-sm shadow-[0_16px_40px_-8px_rgb(0_0_0/0.7)] backdrop-blur-md animate-menu-in"
     >
-      <p className="truncate px-2.5 pb-1.5 pt-1 text-xs text-white/40" title={lead.title}>
-        {lead.title}
+      <p className="truncate px-2.5 pb-1.5 pt-1 text-xs text-white/40" title={displayTitle(lead.title)}>
+        {displayTitle(lead.title)}
       </p>
       {items.map((it, i) =>
         it.kind === "sep" ? (

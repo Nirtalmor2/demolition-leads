@@ -19,6 +19,7 @@ import {
 import { EXTRA_FIELDS, formatExtra } from "@/lib/sourceFields";
 import { madlanSearchUrl } from "@/lib/externalLinks";
 import { ChangeBadges, EventList } from "./changes";
+import { displayTitle } from "@/lib/domain";
 
 function GroupMember({
   lead,
@@ -45,7 +46,7 @@ function GroupMember({
         <ChangeBadges lead={lead} since={since} />
       </span>
       <span className="line-clamp-2 text-xs font-medium text-white/90">
-        {lead.title}
+        {displayTitle(lead.title)}
       </span>
       <span className="text-[11px] text-white/50">
         {STAGE_LABELS[lead.stage]}
@@ -320,7 +321,7 @@ export function LeadDrawer({
     />
     <aside
       role="dialog"
-      aria-label={lead ? `פרטי ליד: ${lead.title}` : "פרטי ליד"}
+      aria-label={lead ? `פרטי ליד: ${displayTitle(lead.title)}` : "פרטי ליד"}
       className="fixed inset-y-0 right-0 z-[60] flex w-full flex-col overflow-y-auto overscroll-contain px-safe pb-safe border-l border-white/10 bg-dashboard-card shadow-2xl animate-sheet-in sm:w-[420px] xl:static xl:z-auto xl:h-auto xl:max-h-[calc(100vh-11rem)] xl:w-[400px] xl:shrink-0 xl:px-0 xl:pb-0 xl:shadow-none xl:animate-slide-in"
     >
       {loadError ? (
@@ -350,7 +351,7 @@ export function LeadDrawer({
                 <ChangeBadges lead={lead} since={since} />
               </div>
               <h2 className="text-base font-bold leading-snug text-white text-pretty break-words">
-                {lead.title}
+                {displayTitle(lead.title)}
               </h2>
             </div>
             <button

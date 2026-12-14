@@ -9,6 +9,7 @@ import {
   STATUS_LABELS,
 } from "@/lib/domain";
 import type { Source, Stage, LeadStatus } from "@/lib/domain";
+import { displayTitle } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest) {
 
     const rows = leads.map((l) =>
       [
-        esc(l.title),
+        esc(displayTitle(l.title)),
         esc(SOURCE_LABELS[l.source as Source] ?? l.source),
         esc(l.dupes.map((d) => SOURCE_LABELS[d.source as Source] ?? d.source).join(" + ")),
         esc(l.city),

@@ -10,6 +10,7 @@ import {
   type Stage,
 } from "@/lib/domain";
 import { SOURCE_BADGE, NEUTRAL_BADGE } from "@/lib/leadColors";
+import { displayTitle } from "@/lib/domain";
 
 const LAST_ACTIVE_KEY = "niro.lastActiveAt";
 const SINCE_KEY = "niro.visitSince";
@@ -212,7 +213,7 @@ export function EventList({ events }: { events?: LeadEventDTO[] }) {
             className="rounded-md border border-white/10 bg-white/[0.02] p-2.5 text-sm"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-white/90">{d.title}</span>
+              <span className="font-medium text-white/90">{displayTitle(d.title)}</span>
               <span className="text-[11px] text-white/40">
                 {fmtDateTime(e.createdAt)}
               </span>

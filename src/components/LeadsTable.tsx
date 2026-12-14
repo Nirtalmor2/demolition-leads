@@ -10,6 +10,7 @@ import { urgencyOf } from "@/lib/leadColors";
 import { ScoreRing } from "./MobileHome";
 import { ChangeBadges, RelatedSources } from "./changes";
 import { IrrelevantButton, menuPosition, type MenuState } from "./LeadActions";
+import { displayTitle } from "@/lib/domain";
 
 const PAGE_SIZES = [25, 50, 100];
 
@@ -114,7 +115,7 @@ function LeadCard({
         <div className="relative flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-white">
-              {l.title}
+              {displayTitle(l.title)}
             </span>
             <span className="mt-1.5 flex items-center gap-1 text-xs text-white/50">
               <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0 text-white/35" />
@@ -362,7 +363,7 @@ function LeadsTableImpl({
                         aria-label="יש מיקום על המפה"
                       />
                     )}
-                    <span className="truncate" title={l.title}>{l.title}</span>
+                    <span className="truncate" title={displayTitle(l.title)}>{displayTitle(l.title)}</span>
                     <ChangeBadges lead={l} since={since} />
                   </div>
                 </td>

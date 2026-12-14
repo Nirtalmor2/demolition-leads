@@ -176,3 +176,12 @@ export const NormalizedLeadSchema = z.object({
 });
 
 export type NormalizedLead = z.infer<typeof NormalizedLeadSchema>;
+
+/**
+ * כותרת לתצוגה: בלי התחילית "בקשת הריסה —" שנשמרה ברשומות ישנות
+ * (סוג המקור כבר מוצג בתג נפרד), כך שהכותרת מתחילה בכתובת.
+ */
+export function displayTitle(title: string): string {
+  const t = title.replace(/^בקשת הריסה\s*[—–-]\s*/, "");
+  return t || title;
+}

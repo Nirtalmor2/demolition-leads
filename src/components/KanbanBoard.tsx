@@ -18,6 +18,7 @@ import { LEAD_STATUSES, STATUS_LABELS, type LeadStatus } from "@/lib/domain";
 import { AssigneeBadge, ScoreBadge, SourceBadge } from "./ui";
 import { ChangeBadges, RelatedSources } from "./changes";
 import { IrrelevantButton, menuPosition, type MenuState } from "./LeadActions";
+import { displayTitle } from "@/lib/domain";
 
 function Card({
   lead,
@@ -53,7 +54,7 @@ function Card({
         e.preventDefault();
         onMenu({ lead, ...menuPosition(e) });
       }}
-      aria-label={`${lead.title}. גררו לעמודה אחרת לשינוי סטטוס, או Enter לפתיחה`}
+      aria-label={`${displayTitle(lead.title)}. גררו לעמודה אחרת לשינוי סטטוס, או Enter לפתיחה`}
       // בלי touch-none: במגע הגלילה נשארת חופשית, וגרירה מתחילה רק בלחיצה ארוכה (TouchSensor)
       className={`group card-hover no-callout cursor-grab select-none rounded-lg border border-white/10 bg-dashboard-card p-2.5 active:cursor-grabbing ${
         isDragging && !overlay ? "opacity-30" : ""
@@ -61,7 +62,7 @@ function Card({
     >
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <span className="line-clamp-2 text-xs font-medium text-white">
-          {lead.title}
+          {displayTitle(lead.title)}
         </span>
         <ScoreBadge score={lead.score} />
       </div>
