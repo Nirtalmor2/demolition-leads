@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LeadDTO } from "@/lib/types";
 import type { LeadStatus } from "@/lib/domain";
-import { FilterBar, EMPTY_FILTERS, ViewTabs, type Filters } from "./FilterBar";
+import { FilterBar, EMPTY_FILTERS, ViewTabs, type Filters, type LeadView } from "./FilterBar";
 import { LeadsTable } from "./LeadsTable";
 import { KanbanBoard } from "./KanbanBoard";
 import { LeadDrawer } from "./LeadDrawer";
@@ -69,6 +69,7 @@ export function CrmApp() {
   const [ingest, setIngest] = useState<IngestStatusDTO | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
   const [knownUsers, setKnownUsers] = useState<string[]>([]);
+  const [cities, setCities] = useState<Record<LeadView, string[]>>({ hot: [], all: [], mine: [] });
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuState | null>(null);
@@ -97,6 +98,7 @@ export function CrmApp() {
         if (d?.ingest) setIngest(d.ingest);
         if (d?.user) setUserName(d.user);
         if (Array.isArray(d?.users)) setKnownUsers(d.users);
+        if (d?.cities) setCities(d.cities);
       })
       .catch(() => {});
   }, []);
@@ -486,7 +488,7 @@ export function CrmApp() {
             </button>
           </div>
 
-          <FilterBar filters={filters} onChange={handleFilterChange} />
+          <FilterBar filters={filters} cities={cities[filters.view]} onChange={handleFilterChange} />
 
           {/* Content area */}
           <div className="mt-4 flex animate-fade-in md:overflow-hidden md:rounded-xl md:border md:border-white/10 md:bg-dashboard-card">

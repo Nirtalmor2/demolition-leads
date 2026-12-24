@@ -41,9 +41,12 @@ export const EMPTY_FILTERS: Filters = {
 
 export function FilterBar({
   filters,
+  cities,
   onChange,
 }: {
   filters: Filters;
+  /** הערים שיש להן לידים בלשונית הפתוחה (מ-/api/meta) */
+  cities: string[];
   onChange: (next: Filters) => void;
 }) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
@@ -116,14 +119,19 @@ export function FilterBar({
       </Field>
 
       <Field hideLabel label="עיר">
-        <input
+        <Select
           name="city"
-          autoComplete="off"
           value={filters.city}
           onChange={(e) => set({ city: e.target.value })}
-          placeholder="עיר"
-          className="h-11 w-full rounded-md sm:h-9 sm:w-28 border border-white/10 bg-white/5 px-2 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-[var(--dashboard-accent)] focus:ring-2 focus:ring-[var(--dashboard-accent)]/20"
-        />
+        >
+          <option value="">כל הערים</option>
+          {/* עיר שנבחרה ואין לה לידים בלשונית הנוכחית נשארת ברשימה, כדי שהסינון הפעיל יהיה גלוי */}
+          {(filters.city && !cities.includes(filters.city) ? [...cities, filters.city] : cities).map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
       </Field>
 
       <Field hideLabel label="סטטוס">
