@@ -27,6 +27,16 @@ export const EXTRA_FIELDS: Partial<Record<Source, ExtraField[]>> = {
     { key: "sw_tama_38", label: 'תמ"א 38' },
     { key: "hakala_melel", label: "הקלות", type: "long" },
   ],
+  JERUSALEM_PERMIT: [
+    { key: "tik", label: "מספר תיק" },
+    { key: "neighborhood", label: "שכונה" },
+    { key: "open_", label: "פתיחת תיק" },
+    { key: "date", label: "תאריך סטטוס" },
+    { key: "status_1", label: "סטטוס בנייה" },
+    { key: "units_exists", label: 'יח"ד קיימות' },
+    { key: "units_tosefet", label: 'תוספת יח"ד' },
+    { key: "comment", label: "הערה", type: "long" },
+  ],
 };
 
 /** עיצוב ערך לתצוגה. תאריכי ArcGIS הם epoch ms. */

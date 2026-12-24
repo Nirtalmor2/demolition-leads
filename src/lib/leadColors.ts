@@ -26,4 +26,5 @@ export const SOURCE_BADGE: Record<string, string> = {
   DANGEROUS_BUILDING: "bg-source-dangerous/12 text-source-dangerous ring-source-dangerous/30",
   IPLAN_PLAN: "bg-source-iplan/12 text-source-iplan ring-source-iplan/30",
   DEMOLITION_PERMIT: "bg-source-permit/12 text-source-permit ring-source-permit/30",
+  JERUSALEM_PERMIT: "bg-source-permit/12 text-source-permit ring-source-permit/30",
 };

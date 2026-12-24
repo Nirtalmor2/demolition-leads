@@ -3,10 +3,12 @@
 import type { Connector } from "./types";
 import { dangerousBuildingsConnector } from "./dangerousBuildings";
 import { demolitionPermitConnector } from "./demolitionPermit";
+import { jerusalemPermitConnector } from "./jerusalemPermit";
 import type { Source } from "@/lib/domain";
 
 export const CONNECTORS: Connector[] = [
   demolitionPermitConnector,
+  jerusalemPermitConnector,
   dangerousBuildingsConnector,
 ];
 

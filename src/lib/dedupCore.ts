@@ -9,6 +9,7 @@ const CELL = 0.001;
 // בשוויון דחיפות: בקשת הריסה היא האות הכי ספציפי ועדכני לנכס.
 const SOURCE_PRIORITY: Record<Source, number> = {
   DEMOLITION_PERMIT: 0,
+  JERUSALEM_PERMIT: 0,
   DANGEROUS_BUILDING: 1,
   URBAN_RENEWAL: 2,
   IPLAN_PLAN: 3,

@@ -7,6 +7,7 @@ export const SOURCES = [
   "DANGEROUS_BUILDING",
   "IPLAN_PLAN",
   "DEMOLITION_PERMIT",
+  "JERUSALEM_PERMIT",
 ] as const;
 export type Source = (typeof SOURCES)[number];
 
@@ -47,10 +48,11 @@ export const SOURCE_LABELS: Record<Source, string> = {
   DANGEROUS_BUILDING: "מבנה מסוכן",
   IPLAN_PLAN: "תכנית (iplan)",
   DEMOLITION_PERMIT: "בקשת הריסה (ת״א)",
+  JERUSALEM_PERMIT: "בקשת הריסה (ירושלים)",
 };
 
 /** מקורות של בקשות/היתרי הריסה — אותם סטטוסים ואותו ניקוד. */
-export const PERMIT_SOURCES: readonly Source[] = ["DEMOLITION_PERMIT"];
+export const PERMIT_SOURCES: readonly Source[] = ["DEMOLITION_PERMIT", "JERUSALEM_PERMIT"];
 
 export const STAGE_LABELS: Record<Stage, string> = {
   PLANNING: "תכנון מוקדם",
@@ -124,7 +126,7 @@ export function scoreFor(lead: {
     else score = 70; // צו/הודעה לפי סעיף 3 — בדיקה וחיזוק, לא בהכרח הריסה
   } else if (PERMIT_SOURCES.includes(lead.source as Source)) {
     if (DONE_PERMIT_RE.test(st)) score = 10;
-    else if (/^קיים היתר/.test(st)) score = Math.min(100, base + 5);
+    else if (/^(קיים היתר|הופק)/.test(st)) score = Math.min(100, base + 5);
   }
   return Math.max(0, Math.min(100, score));
 }
@@ -137,9 +139,19 @@ function msToDate(v: unknown): Date | null {
   return new Date(n);
 }
 
+/** תאריך טקסט dd/mm/yyyy או d.m.yy → Date (UTC), או null אם אינו תאריך תקין. */
+export function parseDmy(v: unknown): Date | null {
+  const m = String(v ?? "").trim().match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4}|\d{2})$/);
+  if (!m) return null;
+  const [day, month] = [Number(m[1]), Number(m[2])];
+  const d = new Date(Date.UTC(Number(m[3].length === 2 ? `20${m[3]}` : m[3]), month - 1, day));
+  return d.getUTCMonth() === month - 1 && d.getUTCDate() === day ? d : null;
+}
+
 /**
  * התאריך האמיתי של הליד במקור — לא מתי נכנס למערכת שלנו.
  * ת"א: תאריך ההיתר, ואם אין עדיין היתר — תאריך פתיחת הבקשה.
+ * ירושלים: תאריך הסטטוס האחרון (טקסט), ואם חסר — תאריך פתיחת התיק.
  * למבנים מסוכנים אין תאריך צו בשכבה (date_import הוא תאריך טעינה, לא של הצו).
  */
 export function sourceDateOf(
@@ -152,6 +164,10 @@ export function sourceDateOf(
     if (permit) return { date: permit, kind: "היתר" };
     const opened = msToDate(r.open_request);
     if (opened) return { date: opened, kind: "הגשה" };
+  }
+  if (source === "JERUSALEM_PERMIT") {
+    const date = parseDmy(r.date) ?? parseDmy(r.open_);
+    if (date) return { date, kind: /^הופק/.test(String(r.status ?? "").trim()) ? "היתר" : "הגשה" };
   }
   return { date: null, kind: null };
 }
