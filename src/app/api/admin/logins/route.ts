@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/db";
+import { UNTRACKED_NAMES } from "@/lib/untracked";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     const [loginsByName, visitTotals, visits, logins] = await Promise.all([
       prisma.loginEvent.groupBy({
         by: ["name"],
-        where: { success: true },
+        where: { success: true, name: { notIn: UNTRACKED_NAMES } },
         _count: { _all: true },
         _max: { createdAt: true },
       }),
@@ -38,13 +39,15 @@ export async function POST(req: NextRequest) {
                COALESCE(SUM(EXTRACT(EPOCH FROM ("lastSeenAt" - "startedAt")) * 1000), 0)::float8 AS "totalMs",
                COUNT(*)::int AS "visits",
                MAX("lastSeenAt") AS "lastSeenAt"
-        FROM "UserVisit" GROUP BY "name"`,
+        FROM "UserVisit" WHERE "name" <> ALL(${UNTRACKED_NAMES}) GROUP BY "name"`,
       prisma.userVisit.findMany({
+        where: { name: { notIn: UNTRACKED_NAMES } },
         orderBy: { startedAt: "desc" },
         take: 100,
         select: { id: true, name: true, startedAt: true, lastSeenAt: true },
       }),
       prisma.loginEvent.findMany({
+        where: { name: { notIn: UNTRACKED_NAMES } },
         orderBy: { createdAt: "desc" },
         take: 100,
         select: { id: true, name: true, success: true, createdAt: true },

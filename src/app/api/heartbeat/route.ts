@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
+import { isUntracked } from "@/lib/untracked";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function POST() {
   const store = await cookies();
   const session = await verifySessionToken(store.get(SESSION_COOKIE)?.value);
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (isUntracked(session.name)) return NextResponse.json({ ok: true });
 
   const now = new Date();
   const sessionIat = BigInt(session.issuedAt);

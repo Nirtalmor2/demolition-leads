@@ -1,6 +1,6 @@
 // POST /api/login — { password, name } → cookie session.
 // הסיסמה המשותפת נשמרת רק ב-APP_PASSWORD (משתנה סביבה), לא בקוד: ה-repo ציבורי.
-// כל ניסיון נרשם ב-LoginEvent; אחרי 5 כשלונות מאותה IP ב-15 דקות — 429.
+// כל ניסיון נרשם ב-LoginEvent (חוץ מכניסות מוצלחות של UNTRACKED_NAMES); אחרי 5 כשלונות מאותה IP ב-15 דקות — 429.
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/db";
@@ -10,6 +10,7 @@ import {
   normalizeName,
   sessionCookieOptions,
 } from "@/lib/session";
+import { isUntracked } from "@/lib/untracked";
 
 export const dynamic = "force-dynamic";
 
@@ -69,9 +70,12 @@ export async function POST(req: NextRequest) {
     }
 
     const ok = safeEqual(password, expected);
-    await prisma.loginEvent.create({
-      data: { name, success: ok, ip, userAgent },
-    });
+    // כישלון נרשם תמיד: ממנו נספרת החסימה, ואחרת השם היה עוקף אותה. במסך הוא מוסתר.
+    if (!ok || !isUntracked(name)) {
+      await prisma.loginEvent.create({
+        data: { name, success: ok, ip, userAgent },
+      });
+    }
 
     if (!ok) {
       return NextResponse.json({ error: "סיסמה שגויה" }, { status: 401 });

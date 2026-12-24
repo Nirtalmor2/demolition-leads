@@ -9,6 +9,7 @@ import { LeadDrawer } from "./LeadDrawer";
 import { useVisitSince, fmtDateTime } from "./changes";
 import { IngestStatusBadge } from "./IngestStatusBadge";
 import { UserMenu } from "./UserMenu";
+import { WhatsNew } from "./WhatsNew";
 import { ScoreGuideButton } from "./ScoreGuide";
 import { LeadContextMenu, UndoToast, type MenuState } from "./LeadActions";
 import { MobileHero } from "./MobileHome";
@@ -302,6 +303,7 @@ export function CrmApp() {
 
   return (
     <div className="relative isolate min-h-screen min-h-dvh overflow-x-clip bg-dashboard-bg">
+      <WhatsNew />
       {/* מובייל: זוהר סביבתי בראש המסך */}
       <div aria-hidden className="mobile-ambient pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] md:hidden" />
       {/* Sidebar */}

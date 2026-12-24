@@ -224,34 +224,19 @@ function LeadsTableImpl({
   const from = total === 0 ? 0 : page * pageSize + 1;
   const to = Math.min((page + 1) * pageSize, total);
 
-  const exportUrl = (() => {
-    const sp = new URLSearchParams();
-    if (since) sp.set("since", since.toISOString());
-    if (filters.changed) sp.set("changed", "1");
-    if (filters.view !== "all") sp.set("view", filters.view);
-    if (filters.source) sp.set("source", filters.source);
-    if (filters.city) sp.set("city", filters.city);
-    if (filters.status) sp.set("status", filters.status);
-    if (filters.minScore) sp.set("minScore", filters.minScore);
-    if (filters.q) sp.set("q", filters.q);
-    sp.set("sort", filters.sort);
-    sp.set("dir", filters.dir);
-    return `/api/leads/export?${sp.toString()}`;
-  })();
-
   return (
     <div className={`flex h-full flex-col transition-opacity duration-150 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
       {/* Export toolbar */}
       <div ref={toolbarRef} className="relative mb-2.5 flex items-center justify-between px-1 md:mb-0 md:border-b md:border-white/10 md:px-4 md:py-2">
         <div className="flex items-center gap-2">
-          <a
-            href={exportUrl}
-            download
-            className="pressable flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/75 hover:bg-white/10 hover:text-white md:rounded-md md:py-1.5"
+          {/* מנוטרל בכוונה: הכפתור מוצג אבל לחיצה לא עושה כלום. הנתיב /api/leads/export עדיין קיים. */}
+          <button
+            type="button"
+            className="pressable flex cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/75 hover:bg-white/10 hover:text-white md:rounded-md md:py-1.5"
           >
             <FileSpreadsheet className="h-4 w-4 text-status-passed" aria-hidden />
             ייצוא לאקסל
-          </a>
+          </button>
           <span className="text-xs tabular-nums text-white/40">
             {total.toLocaleString("he-IL")} רשומות
           </span>
