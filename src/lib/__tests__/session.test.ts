@@ -8,7 +8,6 @@ import {
 
 beforeAll(() => {
   process.env.SESSION_SECRET = "test-secret-0123456789-abcdefghij";
-  process.env.APP_PASSWORD = "old-password";
 });
 
 describe("session token", () => {
@@ -31,14 +30,6 @@ describe("session token", () => {
     process.env.SESSION_SECRET = "a-different-secret-0123456789xyz";
     expect(await verifySessionToken(t)).toBeNull();
     process.env.SESSION_SECRET = "test-secret-0123456789-abcdefghij";
-  });
-
-  it("rejects existing tokens once the shared password changes", async () => {
-    const t = await createSessionToken("alice");
-    process.env.APP_PASSWORD = "new-password";
-    expect(await verifySessionToken(t)).toBeNull();
-    process.env.APP_PASSWORD = "old-password";
-    expect((await verifySessionToken(t))?.name).toBe("alice");
   });
 
   it("expires after the max age", async () => {

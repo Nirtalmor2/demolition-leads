@@ -78,10 +78,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!ok) {
-      return NextResponse.json(
-        { error: "תוקף הסיסמה פג. יש לפנות למנהל המערכת." },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "סיסמה שגויה" }, { status: 401 });
     }
   } catch (error) {
     console.error("Login failed", error);
