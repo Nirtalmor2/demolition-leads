@@ -274,7 +274,12 @@ function useHeartbeat(enabled: boolean) {
       const now = Date.now();
       if (now - lastBeatAt < 30_000) return;
       lastBeatAt = now;
-      fetch("/api/heartbeat", { method: "POST", keepalive: true }).catch(() => {});
+      fetch("/api/heartbeat", { method: "POST", keepalive: true })
+        .then((r) => {
+          // ההתחברות כבר לא תקפה (למשל הסיסמה הוחלפה) — לא משאירים לשונית פתוחה עם נתונים.
+          if (r.status === 401) window.location.assign("/login");
+        })
+        .catch(() => {});
     };
     beat();
     const id = window.setInterval(beat, 60_000);

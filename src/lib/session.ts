@@ -1,5 +1,6 @@
 // Session פשוט: cookie חתום ב-HMAC-SHA256 (Web Crypto — עובד גם ב-proxy וגם ב-route handlers).
 // תוכן ה-cookie: base64url(JSON {n: שם, iat: מועד הנפקה}) + "." + base64url(חתימה).
+// מפתח החתימה תלוי גם ב-APP_PASSWORD: החלפת הסיסמה מנתקת מיד את כל המחוברים.
 // בלי ספריית auth: אין חשבונות, יש סיסמה משותפת (APP_PASSWORD) ושם שהמשתמש מצהיר עליו.
 
 export const SESSION_COOKIE = "niro_session";
@@ -32,7 +33,9 @@ function getSecret(): string {
   if (!s || s.length < 16) {
     throw new Error("SESSION_SECRET is missing or too short (16+ chars)");
   }
-  return s;
+  const password = process.env.APP_PASSWORD;
+  if (!password) throw new Error("APP_PASSWORD is missing");
+  return `${s}:${password}`;
 }
 
 async function hmacKey(secret: string): Promise<CryptoKey> {
